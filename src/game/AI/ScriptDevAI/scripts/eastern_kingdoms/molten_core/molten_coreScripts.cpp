@@ -144,6 +144,21 @@ struct npc_core_hound : public CreatureEventAI
     }
 };
 
+// 19636 - Fire Blossom
+struct FireBlossom : public AuraScript
+{
+    void OnPeriodicTrigger(Aura* /*aura*/, PeriodicTriggerData& data) const override
+    {
+        Creature* caster = static_cast<Creature*>(data.caster);
+        if (!caster)
+            return;
+        Unit* target = caster->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0, data.spellInfo);
+        if (!target)
+            return;
+        data.target = target;
+    }
+};
+
 void AddSC_molten_core()
 {
     Script* pNewScript;
@@ -157,4 +172,6 @@ void AddSC_molten_core()
     pNewScript->Name = "npc_core_hound";
     pNewScript->GetAI = &GetNewAIInstance<npc_core_hound>;
     pNewScript->RegisterSelf();
+
+    RegisterSpellScript<FireBlossom>("spell_fire_blossom");
 }

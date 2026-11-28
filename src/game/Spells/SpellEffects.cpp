@@ -3903,7 +3903,7 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
     uint32 health = 0; // totems have HP in base points
     uint32 unk = 0; // no idea what it means, but 4000-25000 cant be right for summon count
     uint32 creatureLevel = 0;
-    if (prop_id == 121 || summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
+    if (m_spellInfo->EffectMiscServerside[eff_idx] == BASE_POINTS_AFFECT_HEALTH || prop_id == 121 || summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
     {
         health = damage;
     }
@@ -4093,6 +4093,10 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
 
         if (summon_prop->FactionId)
             itr->creature->setFaction(summon_prop->FactionId);
+
+        // the base points are the max health of the summon, which auras and stats do not change
+        if (health && m_spellInfo->EffectMiscServerside[eff_idx] == BASE_POINTS_AFFECT_HEALTH)
+            creature->SetFixedMaxHealth(health);
 
         if (!itr->processed)
         {

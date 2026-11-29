@@ -58,6 +58,9 @@ enum
 
     SAY_AFTER_TORCH_1 = 7410,
     SAY_AFTER_TORCH_2 = 7411,
+    SAY_AFTER_ALTAR = 7412,
+    SAY_ESCORT_FINISH_1 = 7434,
+    SAY_ESCORT_FINISH_2 = 7435,
 
     RANSHALLA_ESCORT_PATH       = 18015,
 };
@@ -66,7 +69,8 @@ enum
 
 enum RanshallaActions
 {
-    RANSHALLA_DELAY,
+    RANSHALLA_MOVEMENT_DELAY,
+    RANSHALLA_FINISH,
     RANSHALLA_ACTION_MAX,
 };
 
@@ -74,7 +78,8 @@ struct npc_ranshallaAI : public npc_escortAI
 {
     npc_ranshallaAI(Creature* creature) : npc_escortAI(creature, RANSHALLA_ACTION_MAX)
     {
-        AddCustomAction(RANSHALLA_DELAY, true, [&](){ DoContinueWaypoint(); });
+        AddCustomAction(RANSHALLA_MOVEMENT_DELAY, true, [&](){ DoContinueWaypoint(); });
+        AddCustomAction(RANSHALLA_FINISH, true, [&](){ DoFinishQuest(); });
         Reset();
     }
 
@@ -86,21 +91,40 @@ struct npc_ranshallaAI : public npc_escortAI
     // Called when the player activates the torch / altar
     void DoContinueEscort(bool bIsAltarWaypoint = false)
     {
-
-            switch (urand(0, 1))
+        if (m_creature->HasAura(SPELL_LIGHT_TORCH))
+        {
+            if (bIsAltarWaypoint)
+                DoBroadcastText(SAY_AFTER_ALTAR, m_creature);
+            else
             {
-                case 0: DoScriptText(SAY_AFTER_TORCH_1, m_creature); break;
-                case 1: DoScriptText(SAY_AFTER_TORCH_2, m_creature); break;
+                switch (urand(0, 1))
+                {
+                    case 0: DoBroadcastText(SAY_AFTER_TORCH_1, m_creature); break;
+                    case 1: DoBroadcastText(SAY_AFTER_TORCH_2, m_creature); break;
+                }                
             }
+            ResetTimer(RANSHALLA_MOVEMENT_DELAY, 2000);
+        }
     }
 
     void DoContinueWaypoint()
     {
         m_creature->InterruptNonMeleeSpells(false);
         SetEscortPaused(false);
-        // Spell Ranshalla Waiting applies a root aura that triggers an internal timer in the waypoint movement manager
-        // We need to manually set the movement manager to the next waypoint in order to reset the timer unless the NPC will wait 3 min before moving again
-        // m_creature->GetMotionMaster()->SetNextWaypoint(m_uiCurrentWaypoint + 1);
+    }
+
+    void DoFinishQuest()
+    {
+        if (GameObject* altar = GetClosestGameObjectWithEntry(m_creature, GO_ELUNE_ALTAR, 20.0f))
+            m_creature->SetFacingToObject(altar);
+
+        m_creature->SetStandState(UNIT_STAND_STATE_KNEEL);
+        DoBroadcastText(SAY_ESCORT_FINISH_2, m_creature);
+
+        if (Player* pPlayer = GetPlayerForEscort())
+            pPlayer->RewardPlayerAndGroupAtEventExplored(QUEST_GUARDIANS_ALTAR, m_creature);
+
+        m_creature->ForcedDespawn(30000);
     }
 
     void SpellHit(Unit* /*pCaster*/, const SpellEntry* pSpell) override
@@ -114,16 +138,19 @@ struct npc_ranshallaAI : public npc_escortAI
     }
 
     void WaypointReached(uint32 uiPointId) override
-    { }
-
-    void UpdateEscortAI(const uint32 uiDiff) override
     {
-        
-
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        DoMeleeAttackIfReady();
+        switch (uiPointId)
+        {
+            case 9:
+                SetEscortPaused(true);
+                if (Player* player = GetPlayerForEscort())
+                {
+                    m_creature->SetFacingToObject(player);
+                    DoBroadcastText(SAY_ESCORT_FINISH_1, m_creature, player);
+                }
+                ResetTimer(RANSHALLA_FINISH, 3000);
+                break;
+        }
     }
 };
 bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* quest)
@@ -133,7 +160,7 @@ bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* 
         creature->SetFactionTemporary(FACTION_ESCORT_A_NEUTRAL_PASSIVE, TEMPFACTION_RESTORE_RESPAWN);
 
         if (npc_ranshallaAI* escortAI = dynamic_cast<npc_ranshallaAI*>(creature->AI()))
-            escortAI->Start(true, player, nullptr, false, false, RANSHALLA_ESCORT_PATH);
+            escortAI->Start(false, player, nullptr, false, false, RANSHALLA_ESCORT_PATH);
 
         return true;
     }

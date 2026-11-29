@@ -3905,8 +3905,8 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
     {
         if (summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
             basePointsAffect = BASE_POINTS_AFFECT_HEALTH;
-        // a number of units, but one unit for controllable summons
-        else if (summon_prop->Group != SUMMON_PROP_GROUP_CONTROLLABLE)
+        // a number of units, but one unit for controllable summons and critters
+        else if (summon_prop->Group != SUMMON_PROP_GROUP_CONTROLLABLE && summon_prop->Slot != SUMMON_PROP_SLOT_CRITTER)
             basePointsAffect = BASE_POINTS_AFFECT_NUM_UNITS_MIN_ONE;
     }
 

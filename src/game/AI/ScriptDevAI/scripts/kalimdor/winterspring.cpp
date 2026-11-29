@@ -36,35 +36,21 @@ enum
 {
     SPELL_LIGHT_TORCH           = 18953,        // channeled spell by Ranshalla while waiting for the torches / altar
     SPELL_RANSHALLA_DESPAWN     = 18954,
-    SPELL_BIND_WILDKIN          = 18994,
 
     NPC_RANSHALLA               = 10300,
-    NPC_PRIESTESS_ELUNE         = 12116,
-    NPC_VOICE_ELUNE             = 12152,
-    NPC_GUARDIAN_ELUNE          = 12140,
-
-    NPC_PRIESTESS_DATA_1        = 1,            // dummy member for the first priestess (right)
-    NPC_PRIESTESS_DATA_2        = 2,            // dummy member for the second priestess (left)
-    DATA_MOVE_PRIESTESS         = 3,            // dummy member to check the priestess movement
-    DATA_EVENT_END              = 4,            // dummy member to indicate the event end
 
     GO_ELUNE_ALTAR              = 177404,
-    GO_ELUNE_FIRE               = 177417,
-    GO_ELUNE_GEM                = 177414,       // is respawned in script
-    GO_ELUNE_LIGHT              = 177415,       // are respawned in script
-    GO_ELUNE_AURA               = 177416,       // is respawned in script
 
     QUEST_GUARDIANS_ALTAR       = 4901,
 
-    SAY_AFTER_TORCH_1 = 7410,
-    SAY_AFTER_TORCH_2 = 7411,
-    SAY_AFTER_ALTAR = 7412,
-    SAY_ESCORT_FINISH_1 = 7434,
-    SAY_ESCORT_FINISH_2 = 7435,
+    SAY_AFTER_TORCH_1           = 7410,
+    SAY_AFTER_TORCH_2           = 7411,
+    SAY_AFTER_ALTAR             = 7412,
+    SAY_ESCORT_FINISH_1         = 7434,
+    SAY_ESCORT_FINISH_2         = 7435,
 
     RANSHALLA_ESCORT_PATH       = 18015,
 };
-
 
 
 enum RanshallaActions
@@ -86,6 +72,26 @@ struct npc_ranshallaAI : public npc_escortAI
 
     void Reset() override
     {
+    }
+
+    void CorpseRemoved(uint32& /*respawnDelay*/) override
+    {
+        if (HasEscortState(STATE_ESCORT_ESCORTING))
+        {
+            // Despawn Priestess of Elune, Guardian of Elune and Voice of Elune if alive
+            if (std::vector<Creature*> const* ranshallaNpcs = m_creature->GetMap()->GetCreatures("RANSHALLA_EVENT_NPCS"))
+            {
+                for (Creature* creature : *ranshallaNpcs)
+                    if (creature->IsAlive())
+                        creature->ForcedDespawn();
+            }
+            // Also despawn all Gameobjects if spawned
+            if (std::vector<GameObject*> const* ranshallaObjects = m_creature->GetMap()->GetGameObjects("RANSHALLA_EVENT_GOBJECTS"))
+            {
+                for (GameObject* gobjects : *ranshallaObjects)
+                    gobjects->ForcedDespawn();
+            }
+        }
     }
 
     // Called when the player activates the torch / altar
@@ -141,7 +147,7 @@ struct npc_ranshallaAI : public npc_escortAI
     {
         switch (uiPointId)
         {
-            case 9:
+            case 44:
                 SetEscortPaused(true);
                 if (Player* player = GetPlayerForEscort())
                 {
@@ -160,7 +166,7 @@ bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* 
         creature->SetFactionTemporary(FACTION_ESCORT_A_NEUTRAL_PASSIVE, TEMPFACTION_RESTORE_RESPAWN);
 
         if (npc_ranshallaAI* escortAI = dynamic_cast<npc_ranshallaAI*>(creature->AI()))
-            escortAI->Start(false, player, nullptr, false, false, RANSHALLA_ESCORT_PATH);
+            escortAI->Start(false, player, quest, false, false, RANSHALLA_ESCORT_PATH);
 
         return true;
     }
@@ -168,7 +174,7 @@ bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* 
     return false;
 }
 
-bool GOUse_go_elune_fire(Player* /*pPlayer*/, GameObject* go)
+bool GOUse_go_elune_fire(Player* /*player*/, GameObject* go)
 {
     // Check if we are using the torches or the altar
     bool bIsAltar = false;

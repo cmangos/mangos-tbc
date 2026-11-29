@@ -3899,25 +3899,30 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
         responsibleCaster = ((GameObject*)realCaster)->GetOwner();
 
     // Expected Amount: TODO - there are quite some exceptions (like totems, engineering dragonlings..)
-    uint32 amount = 1;
-    uint32 health = 0; // totems have HP in base points
-    uint32 unk = 0; // no idea what it means, but 4000-25000 cant be right for summon count
-    uint32 creatureLevel = 0;
-    if (m_spellInfo->EffectMiscServerside[eff_idx] == BASE_POINTS_AFFECT_HEALTH || summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
+    // what the base points stand for: set in spell_template, else guessed from the summon properties
+    uint32 basePointsAffect = m_spellInfo->EffectMiscServerside[eff_idx];
+    if (basePointsAffect == BASE_POINTS_AFFECT_NONE)
     {
-        health = damage;
+        if (summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
+            basePointsAffect = BASE_POINTS_AFFECT_HEALTH;
+        // a number of units, but one unit for controllable summons
+        else if (summon_prop->Group != SUMMON_PROP_GROUP_CONTROLLABLE)
+            basePointsAffect = BASE_POINTS_AFFECT_NUM_UNITS_MIN_ONE;
     }
-    else
+
+    uint32 amount = 1;
+    uint32 health = 0;
+    uint32 creatureLevel = 0;
+    switch (basePointsAffect)
     {
-        switch (summon_prop->Group)
-        {
-            case SUMMON_PROP_GROUP_CONTROLLABLE:
-                unk = damage;
-                break;
-            default:
-                amount = damage > 0 ? damage : 1; // old code
-                break;
-        }
+        case BASE_POINTS_AFFECT_HEALTH:
+            health = damage;
+            break;
+        case BASE_POINTS_AFFECT_NUM_UNITS_MIN_ONE:
+            amount = damage > 0 ? damage : 1;
+            break;
+        default:
+            break;
     }
 
     // Expected Level

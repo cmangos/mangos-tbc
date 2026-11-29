@@ -42,12 +42,11 @@ enum
 enum MistsActions
 {
     MIST_FINISH,
-    MIST_ACTION_MAX,
 };
 
 struct npc_mistAI : public FollowerAI
 {
-    npc_mistAI(Creature* creature) : FollowerAI(creature, MIST_ACTION_MAX) 
+    npc_mistAI(Creature* creature) : FollowerAI(creature) 
     { 
         Reset(); 
         AddCustomAction(MIST_FINISH, true, [&]() { DoCompleteQuestEvent(); });
@@ -80,16 +79,6 @@ struct npc_mistAI : public FollowerAI
             if (player->GetQuestStatus(QUEST_MIST) == QUEST_STATUS_INCOMPLETE)
                 player->RewardPlayerAndGroupAtEventExplored(QUEST_MIST, m_creature);
         }
-    }
-
-    void UpdateFollowerAI(const uint32 uiDiff) override 
-    {
-       // UpdateTimers(uiDiff, m_creature->IsInCombat());
-
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        DoMeleeAttackIfReady();
     }
 };
 

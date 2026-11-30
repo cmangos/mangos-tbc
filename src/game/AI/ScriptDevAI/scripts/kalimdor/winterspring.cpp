@@ -95,11 +95,11 @@ struct npc_ranshallaAI : public npc_escortAI
     }
 
     // Called when the player activates the torch / altar
-    void DoContinueEscort(bool bIsAltarWaypoint = false)
+    void DoContinueEscort(bool isAltarWaypoint = false)
     {
         if (m_creature->HasAura(SPELL_LIGHT_TORCH))
         {
-            if (bIsAltarWaypoint)
+            if (isAltarWaypoint)
                 DoBroadcastText(SAY_AFTER_ALTAR, m_creature);
             else
             {

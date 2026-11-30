@@ -177,15 +177,15 @@ bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* 
 bool GOUse_go_elune_fire(Player* /*player*/, GameObject* go)
 {
     // Check if we are using the torches or the altar
-    bool bIsAltar = false;
+    bool isAltar = false;
 
     if (go->GetEntry() == GO_ELUNE_ALTAR)
-        bIsAltar = true;
+        isAltar = true;
 
     if (Creature* pRanshalla = GetClosestCreatureWithEntry(go, NPC_RANSHALLA, 10.0f))
     {
         if (npc_ranshallaAI* escortAI = dynamic_cast<npc_ranshallaAI*>(pRanshalla->AI()))
-            escortAI->DoContinueEscort(bIsAltar);
+            escortAI->DoContinueEscort(isAltar);
     }
 
     return false;

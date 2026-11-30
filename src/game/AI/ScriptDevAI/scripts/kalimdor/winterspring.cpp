@@ -127,16 +127,16 @@ struct npc_ranshallaAI : public npc_escortAI
         m_creature->SetStandState(UNIT_STAND_STATE_KNEEL);
         DoBroadcastText(SAY_ESCORT_FINISH_2, m_creature);
 
-        if (Player* pPlayer = GetPlayerForEscort())
-            pPlayer->RewardPlayerAndGroupAtEventExplored(QUEST_GUARDIANS_ALTAR, m_creature);
+        if (Player* player = GetPlayerForEscort())
+            player->RewardPlayerAndGroupAtEventExplored(QUEST_GUARDIANS_ALTAR, m_creature);
 
         m_creature->ForcedDespawn(30000);
     }
 
-    void SpellHit(Unit* /*pCaster*/, const SpellEntry* pSpell) override
+    void SpellHit(Unit* /*caster*/, const SpellEntry* spell) override
     {
         // If Ranshalla cast the torch lightening spell for too long she will trigger SPELL_RANSHALLA_DESPAWN (quest failed and despawn)
-        if (pSpell->Id == SPELL_RANSHALLA_DESPAWN)
+        if (spell->Id == SPELL_RANSHALLA_DESPAWN)
         {
             FailQuestForPlayerAndGroup();
             m_creature->ForcedDespawn();

@@ -3900,14 +3900,14 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
 
     // Expected Amount: TODO - there are quite some exceptions (like totems, engineering dragonlings..)
     // what the base points stand for: set in spell_template, else guessed from the summon properties
-    uint32 basePointsAffect = m_spellInfo->EffectMiscServerside[eff_idx];
-    if (basePointsAffect == BASE_POINTS_AFFECT_NONE)
+    SpellEffectBasePointsAffect basePointsAffect = SpellEffectBasePointsAffect(m_spellInfo->EffectMiscServerside[eff_idx]);
+    if (basePointsAffect == SpellEffectBasePointsAffect::NONE)
     {
         if (summon_prop->Title == UNITNAME_SUMMON_TITLE_TOTEM)
-            basePointsAffect = BASE_POINTS_AFFECT_HEALTH;
+            basePointsAffect = SpellEffectBasePointsAffect::HEALTH;
         // a number of units, but one unit for controllable summons and critters
         else if (summon_prop->Group != SUMMON_PROP_GROUP_CONTROLLABLE && summon_prop->Slot != SUMMON_PROP_SLOT_CRITTER)
-            basePointsAffect = BASE_POINTS_AFFECT_NUM_UNITS_MIN_ONE;
+            basePointsAffect = SpellEffectBasePointsAffect::NUM_UNITS_MIN_ONE;
     }
 
     uint32 amount = 1;
@@ -3915,10 +3915,10 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
     uint32 creatureLevel = 0;
     switch (basePointsAffect)
     {
-        case BASE_POINTS_AFFECT_HEALTH:
+        case SpellEffectBasePointsAffect::HEALTH:
             health = damage;
             break;
-        case BASE_POINTS_AFFECT_NUM_UNITS_MIN_ONE:
+        case SpellEffectBasePointsAffect::NUM_UNITS_MIN_ONE:
             amount = damage > 0 ? damage : 1;
             break;
         default:
@@ -4094,7 +4094,7 @@ void Spell::EffectSummonType(SpellEffectIndex eff_idx)
             itr->creature->setFaction(summon_prop->FactionId);
 
         // the base points are the max health of the summon, which auras and stats do not change
-        if (health && m_spellInfo->EffectMiscServerside[eff_idx] == BASE_POINTS_AFFECT_HEALTH)
+        if (health && SpellEffectBasePointsAffect(m_spellInfo->EffectMiscServerside[eff_idx]) == SpellEffectBasePointsAffect::HEALTH)
             creature->SetFixedMaxHealth(health);
 
         if (!itr->processed)

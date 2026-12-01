@@ -2968,7 +2968,27 @@ void SpellArea::ApplyOrRemoveSpellIfCan(Player* player, uint32 newZone, uint32 n
 struct DoSpellAffectMasks
 {
     DoSpellAffectMasks(SpellAffectMap& _spellAffectMap, uint8& _effectId, uint64& _spellAffectMask) : spellAffectMap(_spellAffectMap), effectId(_effectId), spellAffectMask(_spellAffectMask) {}
-    void operator()(uint32 spell_id) { spellAffectMap.insert(SpellAffectMap::value_type((spell_id << 8) + effectId, spellAffectMask)); }
+    void operator()(uint32 spell_id)
+    {
+        spellAffectMap.insert(SpellAffectMap::value_type((spell_id << 8) + effectId, spellAffectMask));
+
+        SpellEntry const* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(spell_id);
+        if (spellInfo && spellInfo->EffectItemType[effectId] != spellAffectMask)
+        {
+            switch (effectId)
+            {
+                case 0:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%llu WHERE Id =%u;", spellAffectMask, spell_id);
+                    break;
+                case 1:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%llu WHERE Id =%u;", spellAffectMask, spell_id);
+                    break;
+                case 2:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%llu WHERE Id =%u;", spellAffectMask, spell_id);
+                    break;
+            }
+        }
+    }
 
     SpellAffectMap& spellAffectMap;
     uint8& effectId;
@@ -3053,6 +3073,22 @@ void SpellMgr::LoadSpellAffects()
         }
 
         mSpellAffectMap.insert(SpellAffectMap::value_type((entry << 8) + effectId, spellAffectMask));
+
+        if (spellInfo->EffectItemType[effectId] != spellAffectMask)
+        {
+            switch (effectId)
+            {
+                case 0:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    break;
+                case 1:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    break;
+                case 2:
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    break;
+            }
+        }
 
         DoSpellAffectMasks worker(mSpellAffectMap, effectId, spellAffectMask);
         doForHighRanks(entry, worker);

@@ -2534,6 +2534,7 @@ class Unit : public WorldObject
         void OverrideMountDisplayId(uint32 newDisplayId);
 
         void UpdateSplinePosition(bool relocateOnly = false);
+        void EndSplineDoneByClient(uint32 splineId);
         void SendFlightSplineSyncIfNeeded();
 
         virtual bool CanCallForAssistance() const { return true; }

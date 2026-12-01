@@ -11770,6 +11770,22 @@ void Unit::EndSpline()
     movespline->_Finalize();
 }
 
+// The client moving this unit sends CMSG_MOVE_SPLINE_DONE at the end of the spline, then its next moves, refused while
+// the spline runs here. The spline ends here at a map update, and the moves of a client with a low latency can be
+// handled in the world update just before it. The client starts its copy when it receives it: it cannot reach the end
+// before the duration has passed since the launch.
+void Unit::EndSplineDoneByClient(uint32 splineId)
+{
+    if (movespline->Finalized() || movespline->GetId() != splineId || movespline->isCyclic())
+        return;
+
+    if (WorldTimer::getMSTimeDiff(movespline->GetLaunchTime(), WorldTimer::getMSTime()) < movespline->Duration())
+        return;
+
+    EndSpline();
+    UpdateSplinePosition();
+}
+
 // This will create a new creature and set the current unit as the controller of that new creature
 Unit* Unit::TakePossessOf(SpellEntry const* spellEntry, SummonPropertiesEntry const* /*summonProp*/, uint32 effIdx, float x, float y, float z, float ang)
 {

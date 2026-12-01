@@ -188,6 +188,11 @@ void WorldSession::HandleMoveSplineDoneOpcode(WorldPacket& recv_data)
     recv_data >> movementInfo;
     recv_data >> movementCounter;
 
+    // a spline of the unit this client moves ends when the client reports its end
+    Unit* mover = _player->GetMover();
+    if (mover->IsClientControlled(_player))
+        mover->EndSplineDoneByClient(movementCounter);
+
     // TODO: Add checking for correct point end for correct spline
 }
 

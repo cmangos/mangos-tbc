@@ -2978,13 +2978,13 @@ struct DoSpellAffectMasks
             switch (effectId)
             {
                 case 0:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%lu WHERE Id =%u;", spellAffectMask, spell_id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%llu WHERE Id =%u;", spellAffectMask, spell_id);
                     break;
                 case 1:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%lu WHERE Id =%u;", spellAffectMask, spell_id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%llu WHERE Id =%u;", spellAffectMask, spell_id);
                     break;
                 case 2:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%lu WHERE Id =%u;", spellAffectMask, spell_id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%llu WHERE Id =%u;", spellAffectMask, spell_id);
                     break;
             }
         }
@@ -3079,13 +3079,13 @@ void SpellMgr::LoadSpellAffects()
             switch (effectId)
             {
                 case 0:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%lu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType1=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
                     break;
                 case 1:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%lu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType2=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
                     break;
                 case 2:
-                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%lu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
+                    sLog.outErrorDb("UPDATE spell_template SET EffectItemType3=%llu WHERE Id =%u;", spellAffectMask, spellInfo->Id);
                     break;
             }
         }

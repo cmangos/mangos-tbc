@@ -21959,6 +21959,10 @@ void Player::ResummonPetTemporaryUnSummonedIfAny()
     if (IsPetNeedBeTemporaryUnsummoned(nullptr))
         return;
 
+    // a pet put away while its owner controls another unit waits for the end of the control
+    if (!IsSelfMover())
+        return;
+
     if (GetPetGuid())
         return;
 

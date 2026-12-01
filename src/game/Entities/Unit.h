@@ -962,14 +962,17 @@ struct CharmInfo
         float GetStayPosO() const { return m_stayPosO; }
 
         uint32 GetSpellOpener() const { return m_opener; }
+        ObjectGuid GetSpellOpenerTarget() const { return m_openerTarget; }
 
-        void SetSpellOpener(uint32 spellId = 0)
+        void SetSpellOpener(uint32 spellId = 0, ObjectGuid target = ObjectGuid())
         {
             m_opener = spellId;
+            m_openerTarget = target;
         }
 
-        // Cast at once when the target is in range and in sight, else the unit goes to attack it and keeps the spell as its opener
-        void CastOrderedSpell(SpellEntry const* spellInfo, Unit* target);
+        // Cast at once when the target is in range and in sight, else the unit goes to attack it and keeps the spell as its opener.
+        // An opener bound to its target is given up when the unit stops attacking that target.
+        void CastOrderedSpell(SpellEntry const* spellInfo, Unit* target, bool boundToTarget = false);
 
         UnitAI* GetAI() const { return m_ai; }
         CombatData* GetCombatData() const { return m_combatData; };
@@ -992,6 +995,7 @@ struct CharmInfo
         uint32              m_petnumber;
         uint32              m_petLastAttackCommandTime;
         uint32              m_opener;
+        ObjectGuid          m_openerTarget;
         uint32              m_unitFieldFlags;
         uint8               m_unitFieldBytes2_1;
         bool                m_retreating;

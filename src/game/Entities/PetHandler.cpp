@@ -67,7 +67,7 @@ static bool IsSpellAimedAtEnemy(SpellEntry const* spellInfo)
     return false;
 }
 
-void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target)
+void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target, bool boundToTarget)
 {
     Unit* petUnit = m_unit;
     Pet* pet = petUnit->IsCreature() && static_cast<Creature*>(petUnit)->IsPet() ? static_cast<Pet*>(petUnit) : nullptr;
@@ -89,7 +89,7 @@ void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target)
     if (unit_target && (Spell::CheckTargetRange(spellInfo, petUnit, unit_target) == SPELL_FAILED_OUT_OF_RANGE || !petUnit->IsWithinLOSInMap(unit_target, true))
             && petUnit->CanAttackNow(unit_target))
     {
-        SetSpellOpener(spellInfo->Id);
+        SetSpellOpener(spellInfo->Id, boundToTarget ? unit_target->GetObjectGuid() : ObjectGuid());
 
         petUnit->AttackStop();
 

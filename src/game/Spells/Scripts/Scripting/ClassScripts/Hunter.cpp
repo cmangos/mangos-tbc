@@ -120,7 +120,11 @@ struct KillCommand : public SpellScript
             default: sLog.outError("KillCommand: Spell %u not handled", spell->m_spellInfo->Id); return;
         }
 
-        pet->CastSpell(pet->GetVictim(), spell_id, TRIGGERED_OLD_TRIGGERED);
+        // the pet strikes as ordered from its action bar: at once if it can, else when it reaches its victim
+        CharmInfo* charmInfo = pet->GetCharmInfo();
+        SpellEntry const* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(spell_id);
+        if (charmInfo && spellInfo)
+            charmInfo->CastOrderedSpell(spellInfo, pet->GetVictim(), true);
         return;
     }
 };

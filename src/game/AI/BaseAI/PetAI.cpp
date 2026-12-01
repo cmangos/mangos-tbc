@@ -270,6 +270,19 @@ void PetAI::UpdateAI(const uint32 diff)
 std::vector<std::tuple<SpellEntry const*, Unit*, bool>> PetAI::PickSpellWithTarget(Unit* owner, Unit* victim, CharmInfo* charmInfo)
 {
     std::vector<std::tuple<SpellEntry const*, Unit*, bool>> nonblockingSpells;
+    // Give up a spell opener bound to a target the pet no longer attacks; a dead target is reported to the master
+    ObjectGuid openerTarget = charmInfo->GetSpellOpenerTarget();
+    if (charmInfo->GetSpellOpener() != 0 && !openerTarget.IsEmpty() && (!victim || victim->GetObjectGuid() != openerTarget))
+    {
+        SpellEntry const* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(charmInfo->GetSpellOpener());
+        charmInfo->SetSpellOpener();
+
+        Unit* target = m_unit->GetMap()->GetUnit(openerTarget);
+        Player const* master = m_unit->GetControllingPlayer();
+        if (spellInfo && target && !target->IsAlive() && master)
+            Spell::SendCastResult(master, spellInfo, 0, SPELL_FAILED_TARGETS_DEAD, true);
+    }
+
     // Cast an opener spell, if stored
     if (charmInfo->GetSpellOpener() != 0 && victim)
     {
@@ -602,6 +615,11 @@ void PetAI::JustDied(Unit* killer)
 {
     CreatureAI::JustDied(killer);
     RelinquishFollow(m_unit->GetOwnerGuid());
+
+    // A dead pet no longer attacks the target of a bound spell opener, and its AI does not run until it is revived
+    if (CharmInfo* charmInfo = m_unit->GetCharmInfo())
+        if (!charmInfo->GetSpellOpenerTarget().IsEmpty())
+            charmInfo->SetSpellOpener();
 }
 
 void PetAI::JustRespawned()

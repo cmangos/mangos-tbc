@@ -968,6 +968,9 @@ struct CharmInfo
             m_opener = spellId;
         }
 
+        // Cast at once when the target is in range and in sight, else the unit goes to attack it and keeps the spell as its opener
+        void CastOrderedSpell(SpellEntry const* spellInfo, Unit* target);
+
         UnitAI* GetAI() const { return m_ai; }
         CombatData* GetCombatData() const { return m_combatData; };
 

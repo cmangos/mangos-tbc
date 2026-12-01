@@ -67,6 +67,68 @@ static bool IsSpellAimedAtEnemy(SpellEntry const* spellInfo)
     return false;
 }
 
+void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target)
+{
+    Unit* petUnit = m_unit;
+    Pet* pet = petUnit->IsCreature() && static_cast<Creature*>(petUnit)->IsPet() ? static_cast<Pet*>(petUnit) : nullptr;
+
+    petUnit->clearUnitState(UNIT_STAT_MOVING);
+
+    uint32 flags = TRIGGERED_NORMAL_COMBAT_CAST;
+    if (!petUnit->hasUnitState(UNIT_STAT_POSSESSED))
+        flags |= TRIGGERED_PET_CAST;
+
+    if (!IsSpellRequireTarget(spellInfo))
+        unit_target = nullptr;
+    else if (!unit_target && IsSpellAimedAtEnemy(spellInfo))
+    {
+        petUnit->SendPetActionFeedback(FEEDBACK_NOTHING_TO_ATT);
+        return;
+    }
+
+    if (unit_target && (Spell::CheckTargetRange(spellInfo, petUnit, unit_target) == SPELL_FAILED_OUT_OF_RANGE || !petUnit->IsWithinLOSInMap(unit_target, true))
+            && petUnit->CanAttackNow(unit_target))
+    {
+        SetSpellOpener(spellInfo->Id);
+
+        petUnit->AttackStop();
+
+        if (!petUnit->hasUnitState(UNIT_STAT_POSSESSED))
+        {
+            if (!CheckPathToTarget(petUnit, unit_target))
+            {
+                SendNoPathToOwner(petUnit);
+                return;
+            }
+
+            petUnit->AI()->AttackStart(unit_target);
+            // 10% chance to play special warlock pet attack talk, else growl
+            if (pet && pet->getPetType() == SUMMON_PET && pet != unit_target && roll_chance_i(10))
+                petUnit->SendPetTalk((uint32)PET_TALK_ATTACK);
+
+            petUnit->SendPetAIReaction();
+        }
+        else
+            petUnit->Attack(unit_target, true);
+
+        return;
+    }
+
+    Spell* spell = new Spell(petUnit, spellInfo, flags);
+    SpellCastTargets targets;
+    targets.setUnitTarget(unit_target);
+    SpellCastResult result = spell->SpellStart(&targets);
+    SetSpellOpener();
+    if (result == SPELL_CAST_OK)
+    {
+        //10% chance to play special pet attack talk, else growl
+        //actually this only seems to happen on special spells, fire shield for imp, torment for voidwalker, but it's stupid to check every spell
+        if (petUnit->GetTypeId() == TYPEID_UNIT)
+            if (static_cast<Creature*>(petUnit)->IsPet() && (static_cast<Pet*>(petUnit)->getPetType() == SUMMON_PET) && (petUnit != unit_target) && (urand(0, 100) < 10))
+                petUnit->SendPetTalk((uint32)PET_TALK_SPECIAL_SPELL);
+    }
+}
+
 void WorldSession::HandlePetAction(WorldPacket& recv_data)
 {
     ObjectGuid petGuid;
@@ -343,61 +405,7 @@ void WorldSession::HandlePetAction(WorldPacket& recv_data)
                     return;
             }
 
-            petUnit->clearUnitState(UNIT_STAT_MOVING);
-
-            uint32 flags = TRIGGERED_NORMAL_COMBAT_CAST;
-            if (!petUnit->hasUnitState(UNIT_STAT_POSSESSED))
-                flags |= TRIGGERED_PET_CAST;
-
-            if (!IsSpellRequireTarget(spellInfo))
-                unit_target = nullptr;
-            else if (!unit_target && IsSpellAimedAtEnemy(spellInfo))
-            {
-                petUnit->SendPetActionFeedback(FEEDBACK_NOTHING_TO_ATT);
-                return;
-            }
-
-            if (unit_target && (Spell::CheckTargetRange(spellInfo, petUnit, unit_target) == SPELL_FAILED_OUT_OF_RANGE || !petUnit->IsWithinLOSInMap(unit_target, true))
-                    && petUnit->CanAttackNow(unit_target))
-            {
-                charmInfo->SetSpellOpener(spellid);
-
-                petUnit->AttackStop();
-
-                if (!petUnit->hasUnitState(UNIT_STAT_POSSESSED))
-                {
-                    if (!CheckPathToTarget(petUnit, unit_target))
-                    {
-                        SendNoPathToOwner(petUnit);
-                        return;
-                    }
-
-                    petUnit->AI()->AttackStart(unit_target);
-                    // 10% chance to play special warlock pet attack talk, else growl
-                    if (pet && pet->getPetType() == SUMMON_PET && pet != unit_target && roll_chance_i(10))
-                        petUnit->SendPetTalk((uint32)PET_TALK_ATTACK);
-
-                    petUnit->SendPetAIReaction();
-                }
-                else
-                    petUnit->Attack(unit_target, true);
-
-                return;
-            }
-
-            Spell* spell = new Spell(petUnit, spellInfo, flags);
-            SpellCastTargets targets;
-            targets.setUnitTarget(unit_target);
-            SpellCastResult result = spell->SpellStart(&targets);
-            charmInfo->SetSpellOpener();
-            if (result == SPELL_CAST_OK)
-            {
-                //10% chance to play special pet attack talk, else growl
-                //actually this only seems to happen on special spells, fire shield for imp, torment for voidwalker, but it's stupid to check every spell
-                if (petUnit->GetTypeId() == TYPEID_UNIT)
-                    if (static_cast<Creature*>(petUnit)->IsPet() && (static_cast<Pet*>(petUnit)->getPetType() == SUMMON_PET) && (petUnit != unit_target) && (urand(0, 100) < 10))
-                        petUnit->SendPetTalk((uint32)PET_TALK_SPECIAL_SPELL);
-            }
+            charmInfo->CastOrderedSpell(spellInfo, unit_target);
             break;
         }
         default:

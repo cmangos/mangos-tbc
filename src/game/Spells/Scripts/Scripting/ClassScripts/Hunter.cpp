@@ -107,7 +107,9 @@ struct KillCommand : public SpellScript
 
         // additional damage from pet to pet target
         Pet* pet = static_cast<Pet*>(spell->GetUnitTarget()); // guaranteed by spell targeting
-        if (!pet->GetVictim())
+        // a pet without a victim strikes the hunter's target
+        Unit* target = pet->GetVictim() ? pet->GetVictim() : spell->m_targets.getUnitTarget();
+        if (!target)
             return;
 
         uint32 spell_id = 0;
@@ -117,11 +119,11 @@ struct KillCommand : public SpellScript
             default: sLog.outError("KillCommand: Spell %u not handled", spell->m_spellInfo->Id); return;
         }
 
-        // the pet strikes as ordered from its action bar: at once if it can, else when it reaches its victim
+        // the pet strikes as ordered from its action bar: at once if it can, else when it reaches its target
         CharmInfo* charmInfo = pet->GetCharmInfo();
         SpellEntry const* spellInfo = sSpellTemplate.LookupEntry<SpellEntry>(spell_id);
         if (charmInfo && spellInfo)
-            charmInfo->CastOrderedSpell(spellInfo, pet->GetVictim(), true);
+            charmInfo->CastOrderedSpell(spellInfo, target, true);
         return;
     }
 };

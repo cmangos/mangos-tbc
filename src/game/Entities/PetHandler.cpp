@@ -91,7 +91,10 @@ void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target,
     if (unit_target && petUnit->CanAttackNow(unit_target))
     {
         SpellCastResult result = CheckOrderedSpell(spell, unit_target);
-        goToTarget = result == SPELL_FAILED_OUT_OF_RANGE || result == SPELL_FAILED_LINE_OF_SIGHT;
+        // an order bound to a target the unit does not attack yet also starts with the attack: the AI then casts the opener,
+        // or gives it up with a target it must not attack, such as one under a crowd control that damage would break
+        goToTarget = result == SPELL_FAILED_OUT_OF_RANGE || result == SPELL_FAILED_LINE_OF_SIGHT
+                || (boundToTarget && petUnit->GetVictim() != unit_target);
     }
 
     if (goToTarget)

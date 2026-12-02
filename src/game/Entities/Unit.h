@@ -961,8 +961,9 @@ struct CharmInfo
         float GetStayPosZ() const { return m_stayPosZ; }
         float GetStayPosO() const { return m_stayPosO; }
 
-        // The opener is the spell ordered on a target out of range or out of sight, owned by the unit until it reaches
-        // the target: it is only checked, never cast, and holds no target between two checks
+        // The opener is the spell of an order the unit goes to attack its target for (out of range, out of sight, or not
+        // its victim yet for an order bound to its target), owned by the unit until it reaches the target: it is only
+        // checked, never cast, and holds no target between two checks
         Spell* GetSpellOpener() const { return m_opener.get(); }
         ObjectGuid GetSpellOpenerTarget() const { return m_openerTarget; }
 

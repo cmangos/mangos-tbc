@@ -978,7 +978,7 @@ struct SpellEntry
         uint32    EffectAmplitude[MAX_EFFECT_INDEX];        // 98-100   m_effectAuraPeriod
         float     EffectMultipleValue[MAX_EFFECT_INDEX];    // 101-103  m_effectAmplitude
         uint32    EffectChainTarget[MAX_EFFECT_INDEX];      // 104-106  m_effectChainTargets
-        uint32    EffectItemType[MAX_EFFECT_INDEX];         // 107-109  m_effectItemType
+        uint64    EffectItemType[MAX_EFFECT_INDEX];         // 107-109  m_effectItemType
         int32     EffectMiscValue[MAX_EFFECT_INDEX];        // 110-112  m_effectMiscValue
         int32     EffectMiscValueB[MAX_EFFECT_INDEX];       // 113-115  m_effectMiscValueB
         uint32    EffectTriggerSpell[MAX_EFFECT_INDEX];     // 116-118  m_effectTriggerSpell

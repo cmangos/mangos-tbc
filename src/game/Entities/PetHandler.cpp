@@ -86,10 +86,17 @@ void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target,
         return;
     }
 
-    if (unit_target && (Spell::CheckTargetRange(spellInfo, petUnit, unit_target) == SPELL_FAILED_OUT_OF_RANGE || !petUnit->IsWithinLOSInMap(unit_target, true))
-            && petUnit->CanAttackNow(unit_target))
+    Spell* spell = new Spell(petUnit, spellInfo, flags);
+    bool goToTarget = false;
+    if (unit_target && petUnit->CanAttackNow(unit_target))
     {
-        SetSpellOpener(spellInfo->Id, boundToTarget ? unit_target->GetObjectGuid() : ObjectGuid());
+        SpellCastResult result = CheckOrderedSpell(spell, unit_target);
+        goToTarget = result == SPELL_FAILED_OUT_OF_RANGE || result == SPELL_FAILED_LINE_OF_SIGHT;
+    }
+
+    if (goToTarget)
+    {
+        SetSpellOpener(spell, boundToTarget ? unit_target->GetObjectGuid() : ObjectGuid());
 
         petUnit->AttackStop();
 
@@ -114,7 +121,6 @@ void CharmInfo::CastOrderedSpell(SpellEntry const* spellInfo, Unit* unit_target,
         return;
     }
 
-    Spell* spell = new Spell(petUnit, spellInfo, flags);
     SpellCastTargets targets;
     targets.setUnitTarget(unit_target);
     SpellCastResult result = spell->SpellStart(&targets);

@@ -105,9 +105,6 @@ struct KillCommand : public SpellScript
         if (effIdx != EFFECT_INDEX_1 || !spell->GetUnitTarget() || spell->GetCaster()->getClass() != CLASS_HUNTER)
             return;
 
-        // clear hunter crit aura state
-        spell->GetCaster()->ModifyAuraState(AURA_STATE_HUNTER_CRIT_STRIKE, false);
-
         // additional damage from pet to pet target
         Pet* pet = static_cast<Pet*>(spell->GetUnitTarget()); // guaranteed by spell targeting
         if (!pet->GetVictim())

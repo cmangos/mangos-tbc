@@ -626,7 +626,7 @@ void DungeonResetScheduler::ResetAllRaid()
 
 //== MapPersistentStateManager functions =========================
 
-MapPersistentStateManager::MapPersistentStateManager() : lock_instLists(false), m_Scheduler(*this)
+MapPersistentStateManager::MapPersistentStateManager() : lock_instLists(false), m_Scheduler(*this), m_firstNewInstanceId(FIRST_INSTANCE_ID)
 {
 }
 
@@ -809,7 +809,7 @@ void MapPersistentStateManager::CleanupInstances()
     sLog.outString();
 }
 
-void MapPersistentStateManager::PackInstances() const
+void MapPersistentStateManager::PackInstances()
 {
     // this routine renumbers player instance associations in such a way so they start from FIRST_INSTANCE_ID and go up
     // TODO: this can be done a LOT more efficiently
@@ -866,6 +866,8 @@ void MapPersistentStateManager::PackInstances() const
         ++InstanceNumber;
         bar.step();
     }
+
+    m_firstNewInstanceId = InstanceNumber;
 
     sLog.outString(">> Instance numbers remapped, next instance id is %u", InstanceNumber);
     sLog.outString();

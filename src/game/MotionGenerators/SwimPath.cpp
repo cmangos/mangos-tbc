@@ -47,8 +47,11 @@ namespace SwimPath
         {
             Vector3 point = start + direction * (float(i) / steps);
 
-            // the terrain is not part of the vmaps, compare against the plain map height which ignores z
-            float terrainZ = terrain->GetHeightStatic(point.x, point.y, point.z, false);
+            // the terrain is not part of the vmaps, compare against the plain map height which ignores z.
+            // start and end are positions a unit already stands at (spline position, destination on the floor)
+            // and may lie a little below the map height, only the points between them are tested
+            bool isEndPoint = i == 0 || i == steps;
+            float terrainZ = isEndPoint ? INVALID_HEIGHT : terrain->GetHeightStatic(point.x, point.y, point.z, false);
             if (terrainZ > INVALID_HEIGHT && point.z < terrainZ - SwimTerrainTolerance)
             {
                 if (failPoint)

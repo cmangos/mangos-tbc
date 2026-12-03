@@ -5218,25 +5218,37 @@ bool ChatHandler::HandleMmapPathCommand(char* args)
     return true;
 }
 
-bool ChatHandler::HandleMmapSwimTestCommand(char* /*args*/)
+bool ChatHandler::HandleMmapSwimTestCommand(char* args)
 {
-    // checks the straight swim segment from the selected unit to the own position
+    // checks the straight swim segment from the selected unit to the own position, or to its victim with "victim"
     Player* player = m_session->GetPlayer();
     Unit* source = getSelectedUnit();
     if (!source || source == player)
     {
-        PSendSysMessage("Select the unit that should swim to you.");
+        PSendSysMessage("Select the unit that should swim to you, use '.mmap swimtest victim' to check the way to its victim.");
         SetSentErrorMessage(true);
         return false;
     }
 
+    Unit* destination = player;
+    if (ExtractLiteralArg(&args, "victim"))
+    {
+        destination = source->GetVictim();
+        if (!destination)
+        {
+            PSendSysMessage("%s has no victim.", source->GetName());
+            SetSentErrorMessage(true);
+            return false;
+        }
+    }
+
     Vector3 start(source->GetPositionX(), source->GetPositionY(), source->GetPositionZ());
-    Vector3 end(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ());
+    Vector3 end(destination->GetPositionX(), destination->GetPositionY(), destination->GetPositionZ());
 
     Vector3 failPoint;
     SwimSegmentResult result = SwimPath::CheckSegment(*source, start, end, &failPoint);
 
-    PSendSysMessage("Swim segment of %s to you:", source->GetName());
+    PSendSysMessage("Swim segment of %s to %s:", source->GetName(), destination->GetName());
     PSendSysMessage("start (%.3f, %.3f, %.3f)", start.x, start.y, start.z);
     PSendSysMessage("end   (%.3f, %.3f, %.3f)", end.x, end.y, end.z);
     PSendSysMessage("length %.2f result: %s", (end - start).magnitude(), SwimPath::GetResultName(result));

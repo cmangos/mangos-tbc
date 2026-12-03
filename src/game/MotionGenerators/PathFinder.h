@@ -159,6 +159,12 @@ class PathFinder
         bool pathCrossesLiquid() const;
         // lowers a path point on the water surface to the swim depth of the unit, false if the point is not inside a liquid
         bool moveIntoLiquid(Vector3& point) const;
+        // random swim height at a point inside the water, around the given center height
+        float getRandomSwimDepth(const Vector3& point, float centerZ, float range) const;
+        // true if the water at the point is deep enough for the unit to swim
+        bool isSwimmableDepth(const Vector3& point) const;
+        // last point between a point in the water and a dry point where the unit can still swim
+        Vector3 getWaterEdge(const Vector3& inWater, const Vector3& outOfWater) const;
         // replaces path points inside the water with validated straight swim segments
         void BuildSwimShortcuts();
         bool HaveTile(const Vector3& p) const;

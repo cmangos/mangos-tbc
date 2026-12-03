@@ -94,6 +94,8 @@ void HomeMovementGenerator<Creature>::Finalize(Creature& owner)
             owner.ClearTemporaryFaction();
 
         owner.LoadCreatureAddon(true);
+        // back on the sea floor at home, creatures forced to walk in water stop swimming with the reset
+        owner.SetCombatSwimming(false);
         owner.TriggerHomeEvents();
         if (owner.IsTemporarySummon())
         {

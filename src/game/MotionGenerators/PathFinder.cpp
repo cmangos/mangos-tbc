@@ -45,6 +45,9 @@ namespace
 
     // swim path points closer than this to each other are merged into one
     constexpr float MinSwimPointDistance = 0.5f;
+
+    // distance between the tested points when searching the water edge for creatures that can't walk
+    constexpr float WaterEdgeSampleStep = 1.0f;
 }
 
 ////////////////// PathFinder //////////////////
@@ -469,6 +472,48 @@ bool PathFinder::moveIntoLiquid(Vector3& point) const
     return true;
 }
 
+float PathFinder::getRandomSwimDepth(const Vector3& point, float centerZ, float range) const
+{
+    GridMapLiquidData liquidData;
+    m_sourceUnit->GetTerrain()->getLiquidStatus(point.x, point.y, point.z, MAP_ALL_LIQUIDS, &liquidData);
+
+    // between the floor and the swim depth below the surface, at most the wander range above or below the center
+    float floorZ = m_sourceUnit->GetMap()->GetHeight(point.x, point.y, liquidData.level);
+    float topZ = liquidData.level - m_sourceUnit->GetCollisionHeight();
+    float minZ = std::max(floorZ, centerZ - range);
+    float maxZ = std::min(topZ, centerZ + range);
+
+    float z = minZ < maxZ ? frand(minZ, maxZ) : centerZ;
+
+    // keeps the point inside the water, in shallow water it is the floor
+    m_sourceUnit->UpdateAllowedPositionZ(point.x, point.y, z);
+    return z;
+}
+
+bool PathFinder::isSwimmableDepth(const Vector3& point) const
+{
+    // the same depth that UpdateAllowedPositionZ needs to let the unit swim instead of walking on the ground
+    return m_sourceUnit->GetTerrain()->IsSwimmable(point.x, point.y, point.z, m_sourceUnit->GetCollisionHeight());
+}
+
+Vector3 PathFinder::getWaterEdge(const Vector3& inWater, const Vector3& outOfWater) const
+{
+    // walk from the point in the water toward the dry point and keep the last point that is still deep enough
+    Vector3 direction = outOfWater - inWater;
+    uint32 steps = std::max<uint32>(1, uint32(ceil(direction.magnitude() / WaterEdgeSampleStep)));
+
+    Vector3 waterEdge = inWater;
+    for (uint32 i = 1; i < steps; ++i)
+    {
+        Vector3 point = inWater + direction * (float(i) / steps);
+        if (!moveIntoLiquid(point) || !isSwimmableDepth(point))
+            break;
+
+        waterEdge = point;
+    }
+    return waterEdge;
+}
+
 void PathFinder::BuildSwimShortcuts()
 {
     if (m_pathPoints.size() < 2 || !getSwimLiquidFlags() || !pathCrossesLiquid())
@@ -481,6 +526,38 @@ void PathFinder::BuildSwimShortcuts()
     inLiquid[0] = (startStatus & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)) != 0;
     for (uint32 i = 1; i < pointCount; ++i)
         inLiquid[i] = moveIntoLiquid(m_pathPoints[i]);
+
+    // creatures that can't walk (threshers, sharks, ...) stop at the water edge like blizzard does it,
+    // the path ends at the last point where the water is still deep enough to swim
+    if (!m_sourceUnit->CanWalk() && !m_sourceUnit->IsPlayerControlled())
+    {
+        for (uint32 i = 1; i < pointCount; ++i)
+        {
+            if (inLiquid[i] && isSwimmableDepth(m_pathPoints[i]))
+                continue;
+
+            Vector3 waterEdge = getWaterEdge(m_pathPoints[i - 1], m_pathPoints[i]);
+            pointCount = i;
+            if ((waterEdge - m_pathPoints[i - 1]).squaredMagnitude() >= MinSwimPointDistance * MinSwimPointDistance)
+            {
+                m_pathPoints[i] = waterEdge;
+                inLiquid[i] = true;
+                ++pointCount;
+            }
+            m_pathPoints.resize(pointCount);
+
+            if (pointCount < 2)
+            {
+                BuildShortcut();
+                m_type = PATHFIND_NOPATH;
+                return;
+            }
+
+            setActualEndPosition(m_pathPoints.back());
+            m_type = PATHFIND_INCOMPLETE;
+            break;
+        }
+    }
 
     // inside a stretch of water the unit follows the navmesh at swim depth until the first point from which the end
     // of the stretch can be reached in a straight line without leaving the water or hitting the terrain and models,
@@ -686,15 +763,12 @@ void PathFinder::BuildPolyPath(const Vector3& startPos, const Vector3& endPos)
 
         // inside the water the straight line may cut the sea floor, the point on the surface above the destination
         // is the fallback the swim shortcuts use when the line is not free
-        if (endOnWaterSurface && m_type == PATHFIND_NORMAL)
-        {
-            float surfacePoint[VERTEX_SIZE];
-            if (dtStatusSucceed(m_navMeshQuery->closestPointOnPoly(endPoly, endPoint, surfacePoint, nullptr)))
-            {
-                m_pathPoints.insert(m_pathPoints.begin() + 1, Vector3(surfacePoint[2], surfacePoint[0], surfacePoint[1]));
-                BuildSwimShortcuts();
-            }
-        }
+        float surfacePoint[VERTEX_SIZE];
+        if (endOnWaterSurface && m_type == PATHFIND_NORMAL &&
+            dtStatusSucceed(m_navMeshQuery->closestPointOnPoly(endPoly, endPoint, surfacePoint, nullptr)))
+            m_pathPoints.insert(m_pathPoints.begin() + 1, Vector3(surfacePoint[2], surfacePoint[0], surfacePoint[1]));
+
+        BuildSwimShortcuts();
         return;
     }
 
@@ -921,6 +995,7 @@ void PathFinder::BuildPolyPath(const Vector3& startPos, const Vector3& endPos)
                         setEndPosition(hitPosVec);
                         BuildPointPath(startPoint, hitPos);
                         m_type = PATHFIND_INCOMPLETE;
+                        BuildSwimShortcuts();
 
                         //sLog.outString("PathFinder::BuildPolyPath> HIT for %s at %s", m_sourceUnit->GetGuidStr().c_str(), hitPosVec.toString().c_str());
                         return;
@@ -1299,7 +1374,8 @@ void PathFinder::updateFilter()
         if (creature->CanSwim() && (creature->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER))
         {
             uint16 includedFlags = m_filter.getIncludeFlags();
-            if (creature->IsInCombat())
+            // swimming stays on after combat until the creature is back home, the sea floor is often not connected to the shore
+            if (creature->IsInCombat() || creature->IsSwimming())
                 includedFlags |= (NAV_WATER | NAV_MAGMA_SLIME);
             else
                 includedFlags &= ~(NAV_WATER | NAV_MAGMA_SLIME);
@@ -1607,8 +1683,21 @@ void PathFinder::ComputePathToRandomPoint(Vector3 const& startPoint, float maxRa
     }
 
     float distanceToPoly;
-    dtPolyRef centerPoly = getPolyByLocation(randomPoint, &distanceToPoly);
     bool fail = true;
+
+    // a swimmer wanders through the whole water and not only on the surface the navmesh knows
+    if (getWaterSurfacePoly(endPoint, &distanceToPoly) != INVALID_POLYREF)
+    {
+        endPoint.z = getRandomSwimDepth(endPoint, startPoint.z, maxRange);
+        setEndPosition(endPoint);
+
+        // the raycast ends at the hit point on the surface, a regular path keeps the depth of the random point
+        m_straightLine = false;
+        BuildPolyPath(currPos, endPoint);
+        return;
+    }
+
+    dtPolyRef centerPoly = getPolyByLocation(randomPoint, &distanceToPoly);
     if (centerPoly != INVALID_POLYREF)
     {
         // first we have to fix z value before hit test, z is in index 1 of randomPoint

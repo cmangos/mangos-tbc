@@ -1974,6 +1974,25 @@ void Creature::DeleteFromDB(uint32 lowguid, CreatureData const* data)
     WorldDatabase.CommitTransaction();
 }
 
+void Creature::SetCombatSwimming(bool enable)
+{
+    // out of combat these creatures walk on the sea floor, in combat they swim like blizzard does it (sniffed for crabs).
+    // a tamed crab keeps the flag of its template, but pets and charmed units always swim like their master
+    if (!CanSwim() || !(GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) || IsPlayerControlled())
+        return;
+
+    if (IsSwimming() == enable)
+        return;
+
+    // the unit flag selects the swim animation, without it the client keeps the unit on the ground and it hops up and down
+    if (enable)
+        SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SWIMMING);
+    else
+        RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SWIMMING);
+
+    SetSwim(enable);
+}
+
 void Creature::SetDeathState(DeathState s)
 {
     if (s == JUST_DIED)
@@ -2014,6 +2033,7 @@ void Creature::SetDeathState(DeathState s)
         SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_NONE);
         Unmount();
         ClearCreatureGroup();
+        SetCombatSwimming(false);
 
         if (GetUInt32Value(UNIT_CREATED_BY_SPELL)) // optimization
             if (Unit* owner = GetOwner())

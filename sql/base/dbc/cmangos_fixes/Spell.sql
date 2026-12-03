@@ -3370,6 +3370,7 @@ INSERT INTO spell_template(Id, SchoolMask, Category, Dispel, Mechanic, Attribute
 -- fix temp enchant durations - tbc only and differs per expansion
 UPDATE spell_template SET EffectBasePoints1=1799 WHERE Id IN(38615); -- Poison
 UPDATE spell_template SET EffectBasePoints1=3599 WHERE Id IN(2823,2824,3408,5761,8679,8686,8688,8693,11202,11338,11339,11340,11355,11356,11399,13219,13225,13226,13227,25351,26785,26891,26967,27186,27188);
+UPDATE spell_template SET EffectBasePoints1=3599 WHERE Id IN(2828,2829,2830,3112,3113,3114,9900,9903,16138,16622,22756,25117,25118,25119,25120,25121,25122,25123,28013,28017,28891,29452,29453,32274,32282,34339,34340); -- sharpening stones, weightstones, wizard and mana oils, runes of warding
 UPDATE spell_template SET EffectBasePoints1=1799 WHERE Id IN(6650); -- Instant toxin
 UPDATE spell_template SET EffectBasePoints1=1800 WHERE Id IN(3594); -- Shadow oil (EffectBaseDice1 = 0)
 UPDATE spell_template SET EffectBasePoints1=600 WHERE Id IN('8087','8088','8089','8090','8532','9092','43699','45731'); -- fishing lures (EffectBaseDice1 = 0)

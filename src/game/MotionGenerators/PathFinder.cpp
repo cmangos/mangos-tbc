@@ -392,6 +392,44 @@ dtPolyRef PathFinder::getPolyByLocation(const float* point, float* distance)
     return INVALID_POLYREF;
 }
 
+dtPolyRef PathFinder::getWaterSurfacePoly(const Vector3& pos, float* distance) const
+{
+    // only creatures and pets, players keep the generic poly lookup
+    if (!m_sourceUnit || m_sourceUnit->GetTypeId() != TYPEID_UNIT || m_sourceUnit->GetTransport())
+        return INVALID_POLYREF;
+
+    // creatures forced to walk in water (crabs, giants, ...) stay on the sea floor while out of combat
+    Creature const* creature = static_cast<Creature const*>(m_sourceUnit);
+    if (!creature->IsInCombat() && (creature->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER))
+        return INVALID_POLYREF;
+
+    uint16 liquidFlags = m_filter.getIncludeFlags() & (NAV_WATER | NAV_MAGMA_SLIME);
+    if (!liquidFlags)
+        return INVALID_POLYREF;
+
+    GridMapLiquidData liquidData;
+    GridMapLiquidStatus liquidStatus = m_sourceUnit->GetTerrain()->getLiquidStatus(pos.x, pos.y, pos.z, MAP_ALL_LIQUIDS, &liquidData);
+    if (!(liquidStatus & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)))
+        return INVALID_POLYREF;
+
+    // search at the liquid level and only for liquid polys, the sea floor is a ground poly below it
+    dtQueryFilter surfaceFilter = m_filter;
+    surfaceFilter.setIncludeFlags(liquidFlags);
+
+    float surfacePoint[VERTEX_SIZE] = { pos.y, liquidData.level, pos.x };
+    float closestPoint[VERTEX_SIZE] = { 0.0f, 0.0f, 0.0f };
+    dtPolyRef polyRef = INVALID_POLYREF;
+    dtStatus result = m_navMeshQuery->findNearestPoly(surfacePoint, NearPolySearchBound.data(), &surfaceFilter, &polyRef, closestPoint);
+    if (dtStatusFailed(result) || polyRef == INVALID_POLYREF)
+        return INVALID_POLYREF;
+
+    // a swimmer moves freely up and down inside the water, so only the horizontal offset to the poly counts
+    float dx = closestPoint[2] - pos.x;
+    float dy = closestPoint[0] - pos.y;
+    *distance = sqrt(dx * dx + dy * dy);
+    return polyRef;
+}
+
 void PathFinder::BuildPolyPath(const Vector3& startPos, const Vector3& endPos)
 {
 #ifndef ENABLE_PLAYERBOTS
@@ -420,8 +458,16 @@ void PathFinder::BuildPolyPath(const Vector3& startPos, const Vector3& endPos)
     float startPoint[VERTEX_SIZE] = {startPos.y, startPos.z, startPos.x};
     float endPoint[VERTEX_SIZE] = {endPos.y, endPos.z, endPos.x};
 
-    dtPolyRef startPoly = getPolyByLocation(startPoint, &distToStartPoly);
-    dtPolyRef endPoly = getPolyByLocation(endPoint, &distToEndPoly);
+    // inside water a swimming creature has to use the polys on the water surface and not the sea floor below them,
+    // otherwise the path follows the sea floor and takes long detours to reach the shore
+    dtPolyRef startPoly = getWaterSurfacePoly(startPos, &distToStartPoly);
+    if (startPoly == INVALID_POLYREF)
+        startPoly = getPolyByLocation(startPoint, &distToStartPoly);
+
+    dtPolyRef endPoly = getWaterSurfacePoly(endPos, &distToEndPoly);
+    bool endOnWaterSurface = endPoly != INVALID_POLYREF;
+    if (!endOnWaterSurface)
+        endPoly = getPolyByLocation(endPoint, &distToEndPoly);
 
     dtStatus dtResult;
 
@@ -799,6 +845,13 @@ void PathFinder::BuildPolyPath(const Vector3& startPos, const Vector3& endPos)
 
     // generate the point-path out of our up-to-date poly-path
     BuildPointPath(startPoint, endPoint);
+
+    // the path ends on the water surface above or below the destination, swim the last part straight to it
+    if (endOnWaterSurface && m_type == PATHFIND_NORMAL && !m_pathPoints.empty())
+    {
+        m_pathPoints.back() = endPos;
+        setActualEndPosition(endPos);
+    }
 }
 
 void PathFinder::BuildPointPath(const float* startPoint, const float* endPoint)

@@ -152,6 +152,8 @@ class PathFinder
 
         dtPolyRef getPathPolyByPosition(const dtPolyRef* polyPath, uint32 polyPathSize, const float* point, float* distance = nullptr, const float maxDist = 3.0f) const;
         dtPolyRef getPolyByLocation(const float* point, float* distance);
+        // poly on the water surface above or below a point inside a liquid, only for creatures that can swim there
+        dtPolyRef getWaterSurfacePoly(const Vector3& pos, float* distance) const;
         bool HaveTile(const Vector3& p) const;
 
         void BuildPolyPath(const Vector3& startPos, const Vector3& endPos);

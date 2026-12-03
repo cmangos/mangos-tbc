@@ -888,8 +888,6 @@ void BattleGroundQueueItem::Update(BattleGroundQueue& queue, BattleGroundTypeId 
 
             if (!queueInfo.HasFreeSlots())
             {
-                // remove BG from BGFreeSlotQueue
-                queueItems.erase(itr);
                 sWorld.GetMessager().AddMessage([instanceId = queueInfo.instanceId, typeId = queueInfo.bgTypeId](World* /*world*/)
                 {
                     if (BattleGround* bg = sBattleGroundMgr.GetBattleGround(instanceId, typeId))
@@ -897,6 +895,8 @@ void BattleGroundQueueItem::Update(BattleGroundQueue& queue, BattleGroundTypeId 
                         bg->RemovedFromBgFreeSlotQueue(false);
                     }
                 });                
+                // remove BG from BGFreeSlotQueue, this destroys queueInfo so it is done last
+                queueItems.erase(itr);
             }
         }
     }

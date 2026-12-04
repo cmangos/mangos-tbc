@@ -44,6 +44,8 @@ enum
     EVENT_GROMGOL_FROM_OG_ARRIVAL = 15324,
 
     SOUND_ZEPPELIN_HORN = 11804,
+
+    SHADE_OF_THE_HORSEMAN_ATTACK_INTERVAL = 240, // minutes
 };
 
 bool ProcessEventTransports(uint32 uiEventId, Object* pSource, Object* /*pTarget*/, bool /*bIsStart*/)
@@ -83,6 +85,10 @@ bool ProcessEventTransports(uint32 uiEventId, Object* pSource, Object* /*pTarget
 void ShadeOfTheHorsemanData::Reset()
 {
     memset(m_shadeOfTheHorsemanAttackPhases, 0, sizeof(m_shadeOfTheHorsemanAttackPhases));
+
+    std::time_t now = time(nullptr);
+    m_horsemanTime = *std::gmtime(&now);
+    m_horsemanTimer = (60 - m_horsemanTime.tm_sec) * IN_MILLISECONDS;
 }
 
 uint32 ShadeOfTheHorsemanData::GetDataAttackPhase(uint32 id) const
@@ -186,7 +192,7 @@ bool ShadeOfTheHorsemanData::Update(const uint32 diff)
     {
         std::time_t now = time(nullptr);
         m_horsemanTime = *std::gmtime(&now);
-        m_horsemanTimer = 60 * IN_MILLISECONDS;
+        m_horsemanTimer = (60 - m_horsemanTime.tm_sec) * IN_MILLISECONDS; // start of the next minute
         uint32 timerValue = CalculateWorldstateTimerValue();
         for (uint32 areaId : m_areaIds)
         {
@@ -195,7 +201,7 @@ bool ShadeOfTheHorsemanData::Update(const uint32 diff)
                     player->SendUpdateWorldState(WORLD_STATE_SHADE_OF_THE_HORSEMAN_TIMER, timerValue);
                 });
         }
-        if (timerValue == 0)
+        if (timerValue == SHADE_OF_THE_HORSEMAN_ATTACK_INTERVAL) // the countdown has just restarted
             return true;
     }
     else m_horsemanTimer -= diff;
@@ -203,9 +209,10 @@ bool ShadeOfTheHorsemanData::Update(const uint32 diff)
     return false;
 }
 
+// Minutes until the next attack, from SHADE_OF_THE_HORSEMAN_ATTACK_INTERVAL down to 1
 uint32 ShadeOfTheHorsemanData::CalculateWorldstateTimerValue() const
 {
-    return 60 - m_horsemanTime.tm_min + 60 * (m_horsemanTime.tm_hour % 4);
+    return 60 - m_horsemanTime.tm_min + 60 * (3 - m_horsemanTime.tm_hour % 4);
 }
 
 void AddSC_world_map_scripts()

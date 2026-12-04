@@ -245,7 +245,6 @@ class Pet : public Creature
         void LearnPetPassives();
         void CastPetAuras(bool current);
         void CastOwnerTalentAuras();
-        void CastPetAura(PetAura const* aura);
 
         void _LoadSpellCooldowns();
         void _SaveSpellCooldowns();

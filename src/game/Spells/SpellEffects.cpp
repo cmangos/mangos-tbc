@@ -6855,7 +6855,8 @@ void Spell::EffectActivateObject(SpellEffectIndex effIdx)
                     gameObjTarget->SendGameObjectCustomAnim(gameObjTarget->GetObjectGuid());
                     break;
                 default:
-                    if (m_caster)
+                    // an open lock effect of this spell already uses the object it hits
+                    if (m_caster && !IsOpenLockEffectTarget(gameObjTarget))
                         gameObjTarget->Use(m_caster, m_spellInfo);
                     break;
             }

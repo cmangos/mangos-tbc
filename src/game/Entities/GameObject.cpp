@@ -1015,6 +1015,15 @@ Unit* GameObject::GetOwner() const
     return GetMap()->GetUnit(GetOwnerGuid());
 }
 
+// confirmed for hunter traps, Lightwell and campfires: a spell cast by a player's GO has the player as aura caster
+WorldObject* GameObject::GetAuraCaster()
+{
+    if (Player* player = GetMap()->GetPlayer(GetOwnerGuid()))
+        return player;
+
+    return this;
+}
+
 WorldObject* GameObject::GetSpawner() const
 {
     if (!IsInWorld())

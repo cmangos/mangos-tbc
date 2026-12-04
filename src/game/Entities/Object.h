@@ -1225,6 +1225,8 @@ class WorldObject : public Object
 
         // Spell mod owner: static player whose spell mods apply to this unit (server-side)
         virtual Player* GetSpellModOwner() const { return nullptr; }
+        // Aura caster: object recorded as caster of the auras of the spells this object casts
+        virtual WorldObject* GetAuraCaster() { return this; }
 
         void AddStringId(std::string& stringId);
         void RemoveStringId(std::string& stringId);

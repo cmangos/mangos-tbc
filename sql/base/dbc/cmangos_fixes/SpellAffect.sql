@@ -58,6 +58,11 @@ ALTER TABLE spell_template MODIFY EffectItemType3 bigint unsigned NOT NULL DEFAU
  UPDATE spell_template SET EffectItemType1=4328653792 WHERE Id =12518;
  UPDATE spell_template SET EffectItemType1=4328653792 WHERE Id =12519;
  UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =12536;
+ UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =11213;
+ UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =12574;
+ UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =12575;
+ UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =12576;
+ UPDATE spell_template SET EffectItemType1=275427498743 WHERE Id =12577;
  UPDATE spell_template SET EffectItemType1=71422726144 WHERE Id =11222;
  UPDATE spell_template SET EffectItemType1=71422726144 WHERE Id =12839;
  UPDATE spell_template SET EffectItemType1=71422726144 WHERE Id =12840;

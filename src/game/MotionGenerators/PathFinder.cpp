@@ -576,8 +576,9 @@ void PathFinder::BuildSwimShortcuts()
             swimPath.push_back(point);
     };
 
+    // every pass moves current forward by at least one point, the iteration limit only guards against an endless loop
     uint32 current = 0;
-    while (current + 1 < pointCount)
+    for (uint32 iteration = 0; current + 1 < pointCount && iteration < pointCount; ++iteration)
     {
         uint32 lastInLiquid = current;
         if (inLiquid[current])

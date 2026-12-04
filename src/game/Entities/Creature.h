@@ -665,6 +665,8 @@ class Creature : public Unit
 
         bool CanWalk() const override { return (GetCreatureInfo()->InhabitType & INHABIT_GROUND) != 0; }
         bool CanSwim() const override { return (GetCreatureInfo()->InhabitType & INHABIT_WATER) != 0; }
+        static bool IsForcedToWalkInWater(CreatureInfo const* cinfo);
+        bool IsForcedToWalkInWater() const { return IsForcedToWalkInWater(GetCreatureInfo()); }
         bool IsSwimming() const { return m_movementInfo.HasMovementFlag(MOVEFLAG_SWIMMING); }
         // creatures forced to walk in water (crabs, giants, ...) only swim in combat and while they are in the water
         void UpdateCombatSwimming();

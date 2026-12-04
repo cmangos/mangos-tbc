@@ -1367,11 +1367,11 @@ void PathFinder::updateFilter()
     // creatures forced to walk in water (crabs, giants, ...) keep to the ground while out of combat, with the liquid polys
     // a random point near the shore can end on the water surface and they walk on top of the water.
     // in combat they swim like blizzard does it.
-    // a tamed crab keeps the flag of its template, but pets and charmed units always swim like their master
+    // a tamed crab keeps the flags of its template, but pets and charmed units always swim like their master
     if (m_sourceUnit && m_sourceUnit->GetTypeId() == TYPEID_UNIT && !m_sourceUnit->IsPlayerControlled())
     {
         Creature const* creature = static_cast<Creature const*>(m_sourceUnit);
-        if (creature->CanSwim() && (creature->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER))
+        if (creature->IsForcedToWalkInWater())
         {
             uint16 includedFlags = m_filter.getIncludeFlags();
             // the way home after combat keeps the liquids as well, the sea floor is often not connected to the shore

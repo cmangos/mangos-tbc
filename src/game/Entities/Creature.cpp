@@ -451,7 +451,7 @@ bool Creature::InitEntry(uint32 Entry, CreatureData const* data /*=nullptr*/, Ga
 
     // check if we need to add swimming movement. TODO: i thing movement flags should be computed automatically at each movement of creature so we need a sort of UpdateMovementFlags() method
     if (cinfo->InhabitType & INHABIT_WATER &&               // check inhabit type water
-            !(cinfo->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) &&  // check if creature is forced to walk (crabs, giant,...)
+            !IsForcedToWalkInWater(cinfo) &&                // check if creature is forced to walk (crabs, giant,...)
             GetMap()->GetTerrain()->IsSwimmable(m_respawnPos.x, m_respawnPos.y, m_respawnPos.z, GetCollisionHeight()))  // check if creature is in water and have enough space to swim
         m_movementInfo.AddMovementFlag(MOVEFLAG_SWIMMING);  // add swimming movement
 
@@ -1977,11 +1977,26 @@ void Creature::DeleteFromDB(uint32 lowguid, CreatureData const* data)
     WorldDatabase.CommitTransaction();
 }
 
+bool Creature::IsForcedToWalkInWater(CreatureInfo const* cinfo)
+{
+    if (!(cinfo->InhabitType & INHABIT_WATER))
+        return false;
+
+    // blizzard marks creatures that enter the water as amphibious, only those with can swim also swim out of combat.
+    // amphibious creatures without can swim (crabs, giants, ...) walk on the sea floor
+    uint32 const movementFlags = uint32(CreatureStaticFlags::AMPHIBIOUS) | uint32(CreatureStaticFlags::AQUATIC) | uint32(CreatureStaticFlags::CAN_SWIM);
+    if (cinfo->StaticFlags & movementFlags)
+        return (cinfo->StaticFlags & uint32(CreatureStaticFlags::AMPHIBIOUS)) && !(cinfo->StaticFlags & uint32(CreatureStaticFlags::CAN_SWIM));
+
+    // TODO: remove the extra flag fallback once the movement static flags of all creatures are in the db
+    return (cinfo->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) != 0;
+}
+
 void Creature::UpdateCombatSwimming()
 {
     // out of combat these creatures walk on the sea floor, in combat they swim like blizzard does it (sniffed for crabs).
-    // a tamed crab keeps the flag of its template, but pets and charmed units always swim like their master
-    if (!CanSwim() || !(GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) || IsPlayerControlled())
+    // a tamed crab keeps the flags of its template, but pets and charmed units always swim like their master
+    if (!IsForcedToWalkInWater() || IsPlayerControlled())
         return;
 
     // the sniffs show the swim capability from the aggro until the creature is back home, also on land. the 2.4.3 client

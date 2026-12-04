@@ -3456,7 +3456,10 @@ INSERT INTO spell_template(Id, SchoolMask, Category, Dispel, Mechanic, Attribute
 -- Bonus coeff fixes
 -- https://web.archive.org/web/20080913121625/http://elitistjerks.com/f47/t24796-shaman_restoration/ - It receives 28.6% of your +healing per charge (or 26.55% if you downrank to Rank 1 Earth Shield - done via CalculateLevelPenalty)
 UPDATE spell_template SET EffectBonusCoefficient1=0.286 WHERE Id IN (974,32593,32594); -- SELECT Id,SpellName,Rank1,spellfamilyflags,EffectBonusCoefficient1,EffectBonusCoefficient2,EffectBonusCoefficient3,EffectBonusCoefficientFromAP1,EffectBonusCoefficientFromAP2,EffectBonusCoefficientFromAP3 FROM spell_template where spellname LIKE '%Earth Shield%' and spellfamilyflags = spellfamilyflags|4398046511104;
-UPDATE spell_template SET EffectBonusCoefficient1=0.8 WHERE Id IN(1454,1455,1456,11687,11688,11689,27222); -- Life Tap
+-- ranks below level 20 include the low level penalty, like the original coefficients
+UPDATE spell_template SET EffectBonusCoefficient1=0.8 WHERE Id IN(1456,11687,11688,11689,27222); -- Life Tap
+UPDATE spell_template SET EffectBonusCoefficient1=0.38 WHERE Id IN(1454); -- Life Tap Rank 1 (level 6)
+UPDATE spell_template SET EffectBonusCoefficient1=0.68 WHERE Id IN(1455); -- Life Tap Rank 2 (level 16)
 UPDATE spell_template SET EffectBonusCoefficient1=0.022 WHERE Id IN(42463); -- Seal of Vengeance
 UPDATE spell_template SET EffectBonusCoefficientFromAP1=0.15 WHERE Id IN(3044,14281,14282,14283,14284); -- Arcane Shot
 UPDATE spell_template SET EffectBonusCoefficientFromAP2=0.15 WHERE Id IN(14285,14286,14287,27019); -- Arcane Shot - Dispel ranks
@@ -3467,8 +3470,13 @@ UPDATE spell_template SET EffectBonusCoefficient1=0.3 WHERE Id IN(543,8457,8458,
 UPDATE spell_template SET EffectBonusCoefficient1=0.96 WHERE Id IN(18220,18937,18938,27265); -- Dark Pact
 UPDATE spell_template SET EffectBonusCoefficient1=0.3 WHERE Id IN(6229,11739,11740,28610); -- Shadow Ward
 UPDATE spell_template SET EffectBonusCoefficient1=1.8 WHERE Id IN(31117); -- Unstable Affliction Dispell
-UPDATE spell_template SET EffectBonusCoefficient1=0.1 WHERE Id IN(8026,8028,8029,10445,16343,16344,25488); -- Flametongue Weapon Proc
-UPDATE spell_template SET EffectBonusCoefficient1=0.3 WHERE Id IN(17,592,600,3747,6065,6066,10898,10899,10900,10901,25217,25218); -- Power Word: Shield
+UPDATE spell_template SET EffectBonusCoefficient1=0.1 WHERE Id IN(8029,10445,16343,16344,25488); -- Flametongue Weapon Proc
+UPDATE spell_template SET EffectBonusCoefficient1=0.0625 WHERE Id IN(8026); -- Flametongue Weapon Proc Rank 1 (level 10)
+UPDATE spell_template SET EffectBonusCoefficient1=0.0925 WHERE Id IN(8028); -- Flametongue Weapon Proc Rank 2 (level 18)
+UPDATE spell_template SET EffectBonusCoefficient1=0.3 WHERE Id IN(3747,6065,6066,10898,10899,10900,10901,25217,25218); -- Power Word: Shield
+UPDATE spell_template SET EffectBonusCoefficient1=0.1425 WHERE Id IN(17); -- Power Word: Shield Rank 1 (level 6)
+UPDATE spell_template SET EffectBonusCoefficient1=0.21 WHERE Id IN(592); -- Power Word: Shield Rank 2 (level 12)
+UPDATE spell_template SET EffectBonusCoefficient1=0.2775 WHERE Id IN(600); -- Power Word: Shield Rank 3 (level 18)
 
 UPDATE spell_template SET EffectBonusCoefficient1=0.33 WHERE Id IN(7001,27873,27874,28276); -- Lightwell Renew
 UPDATE spell_template SET EffectBonusCoefficientFromAP1=0.02 WHERE Id IN(1978,13549,13550,13551,13552,13553,13554,13555,25295,27016); -- Serpent Sting

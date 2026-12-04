@@ -2958,20 +2958,25 @@ float Unit::CalculateDamage(WeaponAttackType attType, bool normalized, uint8 ind
     return frand(min_damage, max_damage);
 }
 
-float Unit::CalculateLevelPenalty(SpellEntry const* spellProto) const
+float Unit::CalculateLevelPenalty(SpellEntry const* spellProto, SpellEffectIndex effIdx) const
 {
     uint32 spellLevel = spellProto->spellLevel;
     uint32 maxSpellLevel = spellProto->maxLevel;
     if (spellLevel <= 0 || spellLevel >= maxSpellLevel) // spells which have lower max level are not subject to this
         return 1.0f;
 
+    float LvlFactor = (float(maxSpellLevel) + 6.0f) / float(GetLevel());
+    if (LvlFactor > 1.0f)
+        LvlFactor = 1.0f;
+
+    // table coefficients already include the penalty of spells below level 20
+    if (effIdx < MAX_EFFECT_INDEX && spellProto->effectBonusCoefficient[effIdx] > 0)
+        return LvlFactor;
+
     float LvlPenalty = 0.0f;
 
     if (spellLevel < 20)
         LvlPenalty = (20.0f - spellLevel) * 3.75f;
-    float LvlFactor = (float(maxSpellLevel) + 6.0f) / float(GetLevel());
-    if (LvlFactor > 1.0f)
-        LvlFactor = 1.0f;
 
     return (100.0f - LvlPenalty) * LvlFactor / 100.0f;
 }
@@ -7499,7 +7504,7 @@ int32 Unit::SpellBonusWithCoeffs(SpellEntry const* spellInfo, SpellEffectIndex e
 
     if (benefit)
     {
-        float LvlPenalty = CalculateLevelPenalty(spellInfo);
+        float LvlPenalty = CalculateLevelPenalty(spellInfo, effectIndex);
 
         // Spellmod SpellDamage
         if (coeff) // If something has 0 coeff to begin with, do not add spellmod

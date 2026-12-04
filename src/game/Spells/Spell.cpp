@@ -7023,8 +7023,7 @@ bool Spell::IgnoreItemRequirements() const
     }
 #endif
 
-    // Workaround for double shard problem
-    if (m_IsTriggeredSpell || this->m_spellInfo->Id == 46546)
+    if (m_IsTriggeredSpell)
     {
         /// Not own traded item (in trader trade slot) req. reagents including triggered spell case
         if (Item* targetItem = m_targets.getItemTarget())
@@ -7033,7 +7032,8 @@ bool Spell::IgnoreItemRequirements() const
 
         /// Some triggered spells have same reagents that have master spell
         /// expected in test: master spell have reagents in first slot then triggered don't must use own
-        return !(m_triggeredBySpellInfo && !m_triggeredBySpellInfo->Reagent[0]);
+        /// a master spell that does not consume its resources leaves them to the triggered spell
+        return !(m_triggeredBySpellInfo && (!m_triggeredBySpellInfo->Reagent[0] || m_triggeredBySpellInfo->HasAttribute(SPELL_ATTR_EX6_DO_NOT_CONSUME_RESOURCES)));
     }
 
     return false;

@@ -279,7 +279,7 @@ struct PeriodicIceBolt : public AuraScript
 };
 
 // 28560 - Summon Blizzard
-struct SummonBlizzard : public SpellScript
+struct SapphironSummonBlizzard : public SpellScript
 {
     void OnEffectExecute(Spell* spell, SpellEffectIndex /* effIdx */) const override
     {
@@ -340,7 +340,7 @@ void AddSC_boss_sapphiron()
 
     RegisterSpellScript<PeriodicIceBolt>("spell_sapphiron_icebolt_aura");
     RegisterSpellScript<IceBolt>("spell_sapphiron_icebolt");
-    RegisterSpellScript<SummonBlizzard>("spell_sapphiron_blizzard");
+    RegisterSpellScript<SapphironSummonBlizzard>("spell_sapphiron_blizzard");
     RegisterSpellScript<DespawnIceBlock>("spell_sapphiron_iceblock");
     RegisterSpellScript<SapphironsWingBuffetDespawn>("spell_sapphiron_despawn_buffet");
     RegisterSpellScript<DespawnBuffet>("spell_despawn_buffet");

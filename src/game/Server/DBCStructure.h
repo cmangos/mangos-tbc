@@ -96,7 +96,8 @@ struct BattlemasterListEntry
     uint32  minLevel;                                       // 10       m_minlevel
     uint32  maxLevel;                                       // 11       m_maxlevel
     uint32  maxplayersperteam;                              // 12
-    // 13-14 unused
+    uint32  levelsPerBracket;                               // 13       the client shows the level range of a bracket from it
+    // 14 unused
     char*       name[16];                                   // 15-30    m_name_lang
     // 31 string flags
     // 32 unused

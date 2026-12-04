@@ -524,6 +524,14 @@ void BattleGroundMgr::LoadPvpStatsBattleGroundId()
         m_nextPvpStatsBattleGroundId = (*queryResult)[0].GetUInt64() + 1;
 }
 
+// levels in each bracket of a battleground, the field from which the client shows the level range of a bracket
+static uint32 GetLevelsPerBracket(BattleGroundTypeId bgTypeId)
+{
+    BattlemasterListEntry const* bl = sBattlemasterListStore.LookupEntry(bgTypeId);
+    assert(bl);
+    return bl->levelsPerBracket;
+}
+
 /**
   Method that loads battleground data from DB
 */
@@ -577,6 +585,13 @@ void BattleGroundMgr::CreateInitialBattleGrounds()
         {
             MinLvl = bl->minLevel;
             MaxLvl = bl->maxLevel;
+        }
+
+        uint32 levelsPerBracket = GetLevelsPerBracket(bgTypeId);
+        if (levelsPerBracket == 0 || (MaxLvl - MinLvl) / levelsPerBracket >= MAX_BATTLEGROUND_BRACKETS)
+        {
+            sLog.outErrorDb("Table `battleground_template` for id %u has levels %u-%u: more than %u brackets of %u levels. BG not created.", bgTypeId, MinLvl, MaxLvl, MAX_BATTLEGROUND_BRACKETS, levelsPerBracket);
+            continue;
         }
 
         float allianceStartLoc[4];
@@ -1347,24 +1362,16 @@ void BattleGroundMgr::LoadBattleEventIndexes(bool reload)
 
 uint32 BattleGroundMgr::GetMinLevelForBattleGroundBracketId(BattleGroundBracketId bracket_id, BattleGroundTypeId bgTypeId) const
 {
-    if (bracket_id < 1)
-        return 0;
-
-    if (bracket_id > BG_BRACKET_ID_LAST)
-        bracket_id = BG_BRACKET_ID_LAST;
-
     BattleGround* bg = GetBattleGroundTemplate(bgTypeId);
     assert(bg);
-    return 10 * bracket_id + bg->GetMinLevel();
+    return std::min(bg->GetMinLevel() + uint32(bracket_id) * GetLevelsPerBracket(bgTypeId), bg->GetMaxLevel());
 }
 
 uint32 BattleGroundMgr::GetMaxLevelForBattleGroundBracketId(BattleGroundBracketId bracket_id, BattleGroundTypeId bgTypeId) const
 {
-    if (bracket_id >= BG_BRACKET_ID_LAST)
-        return 255;                                         // hardcoded max level
-
-    // for example EOTS - min level 61 but max level for bracket 69
-    return (GetMinLevelForBattleGroundBracketId(bracket_id, bgTypeId) / 10 * 10) + 9;
+    BattleGround* bg = GetBattleGroundTemplate(bgTypeId);
+    assert(bg);
+    return std::min(bg->GetMinLevel() + (uint32(bracket_id) + 1) * GetLevelsPerBracket(bgTypeId) - 1, bg->GetMaxLevel());
 }
 
 BattleGroundBracketId BattleGroundMgr::GetBattleGroundBracketIdFromLevel(BattleGroundTypeId bgTypeId, uint32 playerLevel) const
@@ -1374,10 +1381,7 @@ BattleGroundBracketId BattleGroundMgr::GetBattleGroundBracketIdFromLevel(BattleG
     if (playerLevel < bg->GetMinLevel())
         return BG_BRACKET_ID_FIRST;
 
-    // for example EOTS - min level 61 but max level for bracket 69
-    uint32 bracket_id = (playerLevel - (bg->GetMinLevel() / 10 * 10)) / 10;
-    if (bracket_id > MAX_BATTLEGROUND_BRACKETS)
-        return BG_BRACKET_ID_LAST;
-
-    return BattleGroundBracketId(bracket_id);
+    // levels above the BG max level belong to its last bracket
+    uint32 level = std::min(playerLevel, bg->GetMaxLevel());
+    return BattleGroundBracketId((level - bg->GetMinLevel()) / GetLevelsPerBracket(bgTypeId));
 }

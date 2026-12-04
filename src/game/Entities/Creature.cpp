@@ -814,6 +814,9 @@ void Creature::Update(const uint32 diff)
             if (m_delayedPetSpells && !ItsNewObject()) // after being added to world
                 TriggerDelayedPetSpells();
 
+            // follows the creature in and out of the water during combat
+            UpdateCombatSwimming();
+
             break;
         }
         default:
@@ -1974,17 +1977,30 @@ void Creature::DeleteFromDB(uint32 lowguid, CreatureData const* data)
     WorldDatabase.CommitTransaction();
 }
 
-void Creature::SetCombatSwimming(bool enable)
+void Creature::UpdateCombatSwimming()
 {
     // out of combat these creatures walk on the sea floor, in combat they swim like blizzard does it (sniffed for crabs).
     // a tamed crab keeps the flag of its template, but pets and charmed units always swim like their master
     if (!CanSwim() || !(GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) || IsPlayerControlled())
         return;
 
+    // the sniffs show the swim capability from the aggro until the creature is back home, also on land. the 2.4.3 client
+    // only knows the swim state and would let the creature swim through the air, so it is only set inside deep enough water
+    bool enable = false;
+    if (IsAlive() && (IsInCombat() || GetCombatManager().IsEvadingHome()))
+    {
+        float collisionHeight = GetCollisionHeight();
+        GridMapLiquidData liquidData;
+        GridMapLiquidStatus liquidStatus = GetTerrain()->getLiquidStatus(GetPositionX(), GetPositionY(), GetPositionZ(), MAP_ALL_LIQUIDS, &liquidData, collisionHeight);
+        enable = (liquidStatus & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)) && liquidData.level - liquidData.depth_level > collisionHeight;
+    }
+
     if (IsSwimming() == enable)
         return;
 
-    // the unit flag selects the swim animation, without it the client keeps the unit on the ground and it hops up and down
+    // the sniffs never show the CanSwim unit flag on these creatures, they only get the CanSwim spline flag that the 2.4.3
+    // client does not know. without the unit flag the 2.4.3 client keeps the unit on the ground and it hops up and down,
+    // so the unit flag is set together with the swim state to replace the missing spline flag
     if (enable)
         SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SWIMMING);
     else
@@ -2033,7 +2049,7 @@ void Creature::SetDeathState(DeathState s)
         SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_NONE);
         Unmount();
         ClearCreatureGroup();
-        SetCombatSwimming(false);
+        UpdateCombatSwimming();
 
         if (GetUInt32Value(UNIT_CREATED_BY_SPELL)) // optimization
             if (Unit* owner = GetOwner())

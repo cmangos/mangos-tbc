@@ -1374,8 +1374,8 @@ void PathFinder::updateFilter()
         if (creature->CanSwim() && (creature->GetCreatureInfo()->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER))
         {
             uint16 includedFlags = m_filter.getIncludeFlags();
-            // swimming stays on after combat until the creature is back home, the sea floor is often not connected to the shore
-            if (creature->IsInCombat() || creature->IsSwimming())
+            // the way home after combat keeps the liquids as well, the sea floor is often not connected to the shore
+            if (creature->IsInCombat() || creature->GetCombatManager().IsEvadingHome())
                 includedFlags |= (NAV_WATER | NAV_MAGMA_SLIME);
             else
                 includedFlags &= ~(NAV_WATER | NAV_MAGMA_SLIME);

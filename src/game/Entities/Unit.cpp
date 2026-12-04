@@ -8486,7 +8486,7 @@ void Unit::SetInCombatState(bool PvP, Unit* enemy)
         if (creature->GetCombatStartPosition().IsEmpty())
             creature->SetCombatStartPosition(GetPosition(GetTransport()));
 
-        creature->SetCombatSwimming(true);
+        creature->UpdateCombatSwimming();
 
         if (!creature->CanAggro()) // if creature aggroed during initial ignoration period, clear the state
         {

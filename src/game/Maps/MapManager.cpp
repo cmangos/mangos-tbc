@@ -333,7 +333,7 @@ Map* MapManager::CreateInstance(uint32 id, Player* player)
         // the instance will be created for the first time
         NewInstanceId = GenerateInstanceId();
 
-        Difficulty diff = player->GetGroup() ? player->GetGroup()->GetDifficulty() : player->GetDifficulty();
+        Difficulty diff = player->GetEffectiveDifficulty();
         pNewMap = CreateDungeonMap(id, NewInstanceId, diff);
     }
 

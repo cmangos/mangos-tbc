@@ -18271,6 +18271,13 @@ void Player::LeaveAllArenaTeams(ObjectGuid guid)
     while (queryResult->NextRow());
 }
 
+Difficulty Player::GetEffectiveDifficulty() const
+{
+    if (Group const* group = GetGroup())
+        return group->GetDifficulty();
+    return m_dungeonDifficulty;
+}
+
 void Player::SetRestBonus(float rest_bonus_new)
 {
     // Prevent resting on max level
@@ -20006,12 +20013,14 @@ void Player::SendTransferAbortedByLockStatus(MapEntry const* mapEntry, AreaTrigg
 
     DEBUG_LOG("SendTransferAbortedByLockStatus: Called for %s on map %u, LockAreaStatus %u, miscRequirement %u)", GetGuidStr().c_str(), mapEntry->MapID, lockStatus, miscRequirement);
 
-    if (!at->status_failed_text.empty())
+    // the text of the trigger gives its own level, not the level asked by the heroic difficulty
+    bool isHeroicLevel = lockStatus == AREA_LOCKSTATUS_TOO_LOW_LEVEL && miscRequirement != at->requiredLevel;
+    if (!at->status_failed_text.empty() && !isHeroicLevel)
     {
         switch (lockStatus)
         {
             case AREA_LOCKSTATUS_MISSING_ITEM:
-                if (GetDifficulty() == DUNGEON_DIFFICULTY_HEROIC) // these have custom error in Map.dbc
+                if (mapEntry->IsNonRaidDungeon() && GetEffectiveDifficulty() == DUNGEON_DIFFICULTY_HEROIC) // these have custom error in Map.dbc
                     break;
             case AREA_LOCKSTATUS_TOO_LOW_LEVEL:
             case AREA_LOCKSTATUS_QUEST_NOT_COMPLETED:
@@ -20053,11 +20062,11 @@ void Player::SendTransferAbortedByLockStatus(MapEntry const* mapEntry, AreaTrigg
         }
             // No break here!
         case AREA_LOCKSTATUS_MISSING_ITEM:
-            GetSession()->SendTransferAborted(mapEntry->MapID, TRANSFER_ABORT_DIFFICULTY, GetDifficulty());
+            GetSession()->SendTransferAborted(mapEntry->MapID, TRANSFER_ABORT_DIFFICULTY, GetEffectiveDifficulty());
             break;
         case AREA_LOCKSTATUS_MISSING_DIFFICULTY:
         {
-            GetSession()->SendTransferAborted(mapEntry->MapID, TRANSFER_ABORT_DIFFICULTY, GetDifficulty());
+            GetSession()->SendTransferAborted(mapEntry->MapID, TRANSFER_ABORT_DIFFICULTY, GetEffectiveDifficulty());
             break;
         }
         case AREA_LOCKSTATUS_INSUFFICIENT_EXPANSION:
@@ -22202,7 +22211,8 @@ AreaLockStatus Player::GetAreaTriggerLockStatus(AreaTrigger const* at, uint32& m
     if (!mapEntry)
         return AREA_LOCKSTATUS_UNKNOWN_ERROR;
 
-    bool isRegularTargetMap = !mapEntry->IsNonRaidDungeon() || GetDifficulty() == REGULAR_DIFFICULTY;
+    Difficulty difficulty = GetEffectiveDifficulty();
+    bool isRegularTargetMap = !mapEntry->IsNonRaidDungeon() || difficulty == REGULAR_DIFFICULTY;
 
     // Heroic allowed only on TBC instances
     if (!isRegularTargetMap && mapEntry->IsDungeon() && mapEntry->Expansion() != 1)
@@ -22288,7 +22298,7 @@ AreaLockStatus Player::GetAreaTriggerLockStatus(AreaTrigger const* at, uint32& m
     Map* map = sMapMgr.FindMap(at->target_mapId, state ? state->GetInstanceId() : 0);
 
     // check if this account try to abuse reseting instance
-    if (mapEntry->IsNonRaidDungeon() && ((map && map->GetDifficulty() == DUNGEON_DIFFICULTY_NORMAL) || (GetDifficulty() == DUNGEON_DIFFICULTY_NORMAL)))
+    if (mapEntry->IsNonRaidDungeon() && ((map && map->GetDifficulty() == DUNGEON_DIFFICULTY_NORMAL) || (difficulty == DUNGEON_DIFFICULTY_NORMAL)))
     {
         if (!CanEnterNewInstance(state ? state->GetInstanceId() : 0))
             return AREA_LOCKSTATUS_TOO_MANY_INSTANCE;

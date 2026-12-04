@@ -1313,7 +1313,7 @@ void WorldSession::HandleSetDungeonDifficultyOpcode(WorldPacket& recv_data)
         return;
     }
 
-    if (Difficulty(mode) == _player->GetDifficulty())
+    if (Difficulty(mode) == _player->GetEffectiveDifficulty())
         return;
 
     // cannot reset while in an instance

@@ -1635,6 +1635,8 @@ class Player : public Unit
 
         void SetDifficulty(Difficulty dungeon_difficulty) { m_dungeonDifficulty = dungeon_difficulty; }
         Difficulty GetDifficulty() const { return m_dungeonDifficulty; }
+        // the dungeon difficulty that applies to the player: the group's one when in a group, whatever the player's own setting
+        Difficulty GetEffectiveDifficulty() const;
 
         bool CanEnterNewInstance(uint32 instanceId);
         void AddNewInstanceId(uint32 instanceId);

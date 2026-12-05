@@ -450,7 +450,7 @@ bool Creature::InitEntry(uint32 Entry, CreatureData const* data /*=nullptr*/, Ga
 
     // check if we need to add swimming movement. TODO: i thing movement flags should be computed automatically at each movement of creature so we need a sort of UpdateMovementFlags() method
     if (cinfo->InhabitType & INHABIT_WATER &&               // check inhabit type water
-            !(cinfo->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) &&  // check if creature is forced to walk (crabs, giant,...)
+            !IsForcedToWalkInWater(cinfo) &&                // check if creature is forced to walk (crabs, giant,...)
             GetMap()->GetTerrain()->IsSwimmable(m_respawnPos.x, m_respawnPos.y, m_respawnPos.z, GetCollisionHeight()))  // check if creature is in water and have enough space to swim
         m_movementInfo.AddMovementFlag(MOVEFLAG_SWIMMING);  // add swimming movement
 
@@ -813,6 +813,9 @@ void Creature::Update(const uint32 diff)
 
             if (m_delayedPetSpells && !ItsNewObject()) // after being added to world
                 TriggerDelayedPetSpells();
+
+            // follows the creature in and out of the water during combat
+            UpdateCombatSwimming();
 
             break;
         }
@@ -1973,6 +1976,53 @@ void Creature::DeleteFromDB(uint32 lowguid, CreatureData const* data)
     WorldDatabase.CommitTransaction();
 }
 
+bool Creature::IsForcedToWalkInWater(CreatureInfo const* cinfo)
+{
+    if (!(cinfo->InhabitType & INHABIT_WATER))
+        return false;
+
+    // blizzard marks creatures that enter the water as amphibious, only those with can swim also swim out of combat.
+    // amphibious creatures without can swim (crabs, giants, ...) walk on the sea floor
+    uint32 const movementFlags = uint32(CreatureStaticFlags::AMPHIBIOUS) | uint32(CreatureStaticFlags::AQUATIC) | uint32(CreatureStaticFlags::CAN_SWIM);
+    if (cinfo->StaticFlags & movementFlags)
+        return (cinfo->StaticFlags & uint32(CreatureStaticFlags::AMPHIBIOUS)) && !(cinfo->StaticFlags & uint32(CreatureStaticFlags::CAN_SWIM));
+
+    // TODO: remove the extra flag fallback once the movement static flags of all creatures are in the db
+    return (cinfo->ExtraFlags & CREATURE_EXTRA_FLAG_WALK_IN_WATER) != 0;
+}
+
+void Creature::UpdateCombatSwimming()
+{
+    // out of combat these creatures walk on the sea floor, in combat they swim like blizzard does it (sniffed for crabs).
+    // a tamed crab keeps the flags of its template, but pets and charmed units always swim like their master
+    if (!IsForcedToWalkInWater() || IsPlayerControlled())
+        return;
+
+    // the sniffs show the swim capability from the aggro until the creature is back home, also on land. the 2.4.3 client
+    // only knows the swim state and would let the creature swim through the air, so it is only set inside deep enough water
+    bool enable = false;
+    if (IsAlive() && (IsInCombat() || GetCombatManager().IsEvadingHome()))
+    {
+        float collisionHeight = GetCollisionHeight();
+        GridMapLiquidData liquidData;
+        GridMapLiquidStatus liquidStatus = GetTerrain()->getLiquidStatus(GetPositionX(), GetPositionY(), GetPositionZ(), MAP_ALL_LIQUIDS, &liquidData, collisionHeight);
+        enable = (liquidStatus & (LIQUID_MAP_IN_WATER | LIQUID_MAP_UNDER_WATER)) && liquidData.level - liquidData.depth_level > collisionHeight;
+    }
+
+    if (IsSwimming() == enable)
+        return;
+
+    // the sniffs never show the CanSwim unit flag on these creatures, they only get the CanSwim spline flag that the 2.4.3
+    // client does not know. without the unit flag the 2.4.3 client keeps the unit on the ground and it hops up and down,
+    // so the unit flag is set together with the swim state to replace the missing spline flag
+    if (enable)
+        SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SWIMMING);
+    else
+        RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SWIMMING);
+
+    SetSwim(enable);
+}
+
 void Creature::SetDeathState(DeathState s)
 {
     if (s == JUST_DIED)
@@ -2013,6 +2063,7 @@ void Creature::SetDeathState(DeathState s)
         SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_NONE);
         Unmount();
         ClearCreatureGroup();
+        UpdateCombatSwimming();
 
         if (GetUInt32Value(UNIT_CREATED_BY_SPELL)) // optimization
             if (Unit* owner = GetOwner())

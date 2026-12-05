@@ -162,6 +162,8 @@ class ChaseMovementGenerator : public TargetedMovementGeneratorMedium<Unit, Chas
 
         bool DispatchSplineToPosition(Unit& owner, float x, float y, float z, bool walk, bool cutPath, bool target = false, bool checkReachable = false);
         void CutPath(Unit& owner, PointsArray& path);
+        // stops a creature bound to the water when its target is out of reach
+        void StopIfBoundToWater(Unit& owner);
         void Backpedal(Unit& owner);
 
         bool m_moveFurther;

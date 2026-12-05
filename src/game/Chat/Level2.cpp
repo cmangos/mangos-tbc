@@ -52,6 +52,7 @@
 #include "MotionGenerators/TargetedMovementGenerator.h"     // for HandleNpcUnFollowCommand
 #include "MotionGenerators/MoveMap.h"                       // for mmap manager
 #include "MotionGenerators/PathFinder.h"                    // for mmap commands
+#include "MotionGenerators/SwimPath.h"                      // for mmap swimtest command
 #include "Movement/MoveSplineInit.h"
 #include "Anticheat/Anticheat.hpp"
 #include "Entities/Transports.h"
@@ -5222,6 +5223,54 @@ bool ChatHandler::HandleMmapPathCommand(char* args)
         init.MovebyPath(pointPath);
         init.SetWalk(false);
         init.Launch();
+    }
+
+    return true;
+}
+
+bool ChatHandler::HandleMmapSwimTestCommand(char* args)
+{
+    // checks the straight swim segment from the selected unit to the own position, or to its victim with "victim"
+    Player* player = m_session->GetPlayer();
+    Unit* source = getSelectedUnit();
+    if (!source || source == player)
+    {
+        PSendSysMessage("Select the unit that should swim to you, use '.mmap swimtest victim' to check the way to its victim.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    Unit* destination = player;
+    if (ExtractLiteralArg(&args, "victim"))
+    {
+        destination = source->GetVictim();
+        if (!destination)
+        {
+            PSendSysMessage("%s has no victim.", source->GetName());
+            SetSentErrorMessage(true);
+            return false;
+        }
+    }
+
+    Vector3 start(source->GetPositionX(), source->GetPositionY(), source->GetPositionZ());
+    Vector3 end(destination->GetPositionX(), destination->GetPositionY(), destination->GetPositionZ());
+
+    Vector3 failPoint;
+    SwimSegmentResult result = SwimPath::CheckSegment(*source, start, end, &failPoint);
+
+    PSendSysMessage("Swim segment of %s to %s:", source->GetName(), destination->GetName());
+    PSendSysMessage("start (%.3f, %.3f, %.3f)", start.x, start.y, start.z);
+    PSendSysMessage("end   (%.3f, %.3f, %.3f)", end.x, end.y, end.z);
+    PSendSysMessage("length %.2f result: %s", (end - start).magnitude(), SwimPath::GetResultName(result));
+
+    if (result != SWIM_SEGMENT_VALID)
+    {
+        PSendSysMessage("failed at (%.3f, %.3f, %.3f), %.2f from the start", failPoint.x, failPoint.y, failPoint.z, (failPoint - start).magnitude());
+
+        if (!player->IsGameMaster())
+            PSendSysMessage("Enable GM mode to see the failed point.");
+
+        player->SummonCreature(VISUAL_WAYPOINT, failPoint.x, failPoint.y, failPoint.z, 0, TEMPSPAWN_TIMED_DESPAWN, 9000);
     }
 
     return true;

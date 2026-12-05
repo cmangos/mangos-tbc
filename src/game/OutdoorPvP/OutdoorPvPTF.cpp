@@ -24,6 +24,7 @@
 #include "Entities/Creature.h"
 #include "Entities/GameObject.h"
 #include "Entities/Player.h"
+#include "Maps/MapManager.h"
 
 OutdoorPvPTF::OutdoorPvPTF() : OutdoorPvP(),
     m_zoneWorldState(WORLD_STATE_TF_TOWERS_CONTROLLED),
@@ -300,18 +301,9 @@ void OutdoorPvPTF::UnlockZone()
     SendUpdateWorldState(WORLD_STATE_TF_TOWER_COUNT_A, m_towersAlliance);
     SendUpdateWorldState(WORLD_STATE_TF_TOWER_COUNT_H, m_towersHorde);
 
-    for (GuidZoneMap::const_iterator itr = m_zonePlayers.begin(); itr != m_zonePlayers.end(); ++itr)
-    {
-        // Find player who is in main zone (Terokkar Forest) to get correct map reference
-        if (!itr->second)
-            continue;
-
-        if (Player* player = sObjectMgr.GetPlayer(itr->first))
-        {
-            ResetTowers(player);
-            break;
-        }
-    }
+    // reset the towers even if no player is in the zone
+    if (Map* map = sMapMgr.FindMap(530))
+        ResetTowers(map);
 }
 
 void OutdoorPvPTF::Update(uint32 diff)
@@ -379,11 +371,11 @@ void OutdoorPvPTF::LockTowers(const WorldObject* objRef)
 }
 
 // Handle towers reset when the timer expires
-void OutdoorPvPTF::ResetTowers(const WorldObject* objRef)
+void OutdoorPvPTF::ResetTowers(Map* map)
 {
     for (uint8 i = 0; i < MAX_TF_TOWERS; ++i)
     {
-        if (GameObject* go = objRef->GetMap()->GetGameObject(m_towerBanners[i]))
+        if (GameObject* go = map->GetGameObject(m_towerBanners[i]))
         {
             go->SetCapturePointSlider(CAPTURE_SLIDER_MIDDLE, false);
             // visual update needed because banner still has artkit from previous owner

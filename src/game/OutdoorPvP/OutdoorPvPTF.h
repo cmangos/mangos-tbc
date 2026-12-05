@@ -146,7 +146,7 @@ class OutdoorPvPTF : public OutdoorPvP
         void UnlockZone();
 
         void LockTowers(const WorldObject* objRef);
-        void ResetTowers(const WorldObject* objRef);
+        void ResetTowers(Map* map);
 
         uint32 m_towerWorldState[MAX_TF_TOWERS];
         uint32 m_zoneWorldState;

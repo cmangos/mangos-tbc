@@ -265,6 +265,7 @@ void OutdoorPvPTF::LockZone(GameObject* go, uint32 towerId, Team team, uint32 ne
         SendUpdateWorldState(i, WORLD_STATE_REMOVE);
 
     m_towerWorldState[towerId] = newWorldState;
+    m_towerOwner[towerId] = team;
 }
 
 // Handle the zone reset when the timer expires
@@ -288,6 +289,10 @@ void OutdoorPvPTF::UnlockZone()
     m_towerWorldState[4] = WORLD_STATE_TF_SOUTH_TOWER_NEUTRAL;
     for (unsigned int i : m_towerWorldState)
         SendUpdateWorldState(i, WORLD_STATE_ADD);
+
+    // reset tower owners
+    for (auto& i : m_towerOwner)
+        i = TEAM_NONE;
 
     // update tower count
     m_towersAlliance = 0;

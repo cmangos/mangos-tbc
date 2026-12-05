@@ -432,7 +432,7 @@ struct npc_doctorAI : public ScriptedAI
 
         m_bIsEventInProgress = false;
 
-        m_creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_UNINTERACTIBLE);
+        m_creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
     }
 
     void BeginEvent(Player* pPlayer);
@@ -604,7 +604,7 @@ void npc_doctorAI::BeginEvent(Player* pPlayer)
     }
 
     m_bIsEventInProgress = true;
-    m_creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_UNINTERACTIBLE);
+    m_creature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
 }
 
 void npc_doctorAI::PatientDied(Position* pPoint)

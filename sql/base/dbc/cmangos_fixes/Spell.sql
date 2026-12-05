@@ -3499,3 +3499,6 @@ UPDATE spell_template SET EffectBonusCoefficientFromAP1=0.08 WHERE Id IN (779,78
 
 UPDATE spell_template SET EffectBonusCoefficientFromAP1=0.02 WHERE Id IN (13797,14298,14299,14300,14301,27024); -- Immolation Trap Effect
 UPDATE spell_template SET EffectBonusCoefficientFromAP1=0.03 WHERE Id IN (9007,9824,9826,27007); -- Pounce Bleed
+
+-- Berserking: the dummy effect sets the haste from the caster's health, the die only gives the tooltip range
+UPDATE spell_template SET EffectDieSides1=1 WHERE Id=26635;

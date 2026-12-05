@@ -3236,17 +3236,18 @@ void Spell::CheckSpellScriptTargets(SQLMultiStorage::SQLMSIteratorBounds<SpellTa
     for (UnitList::const_iterator iter = tempTargetUnitMap.begin(); iter != tempTargetUnitMap.end(); ++iter)
     {
         Unit* target = (*iter);
-        if (target->GetTypeId() != TYPEID_UNIT)
-            continue;
-
         for (SQLMultiStorage::SQLMultiSIterator<SpellTargetEntry> i_spellST = bounds.first; i_spellST != bounds.second; ++i_spellST)
         {
             SpellTargetEntry const* spellST = (*i_spellST);
             if (spellST->CanNotHitWithSpellEffect(effIndex))
                 continue;
 
-            // only creature entries supported for this target type
+            // only unit entries supported for this target type
             if (spellST->type == SPELL_TARGET_TYPE_GAMEOBJECT || spellST->type == SPELL_TARGET_TYPE_GAMEOBJECT_GUID)
+                continue;
+
+            // a player only fits a player row, a creature only the other rows
+            if (target->IsPlayer() != (spellST->type == SPELL_TARGET_TYPE_PLAYER))
                 continue;
 
             bool fail = false;
@@ -3257,6 +3258,8 @@ void Spell::CheckSpellScriptTargets(SQLMultiStorage::SQLMSIteratorBounds<SpellTa
                     break;
                 case SPELL_TARGET_TYPE_STRING_ID:
                     fail = !target->HasStringId(spellST->targetEntry);
+                    break;
+                case SPELL_TARGET_TYPE_PLAYER:
                     break;
                 default:
                     fail = target->GetEntry() != spellST->targetEntry;
@@ -3280,6 +3283,10 @@ void Spell::CheckSpellScriptTargets(SQLMultiStorage::SQLMSIteratorBounds<SpellTa
                     break;
                 case SPELL_TARGET_TYPE_STRING_ID:
                     targetUnitMap.push_back(target);
+                    break;
+                case SPELL_TARGET_TYPE_PLAYER:
+                    if (target->IsAlive())
+                        targetUnitMap.push_back(target);
                     break;
                 default:
                     break;

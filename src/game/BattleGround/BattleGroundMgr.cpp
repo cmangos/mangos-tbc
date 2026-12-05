@@ -430,13 +430,10 @@ BattleGround* BattleGroundMgr::CreateNewBattleGround(BattleGroundTypeId bgTypeId
     // must occur before CreateBgMap - used to detect difficulty of BG
     bg->SetBracketId(bracketId);
 
-    // will also set m_bgMap, instanceid
+    // will also set m_bgMap, instanceid and reset the new bg (set status to status_wait_queue from status_none)
     sMapMgr.CreateBgMap(bg->GetMapId(), instanceId, bg);
 
     bg->SetClientInstanceId(clientInstanceId);
-
-    // reset the new bg (set status to status_wait_queue from status_none)
-    bg->Reset();
 
     // set bg parameters (must occur after reset!)
     bg->SetArenaType(arenaType);

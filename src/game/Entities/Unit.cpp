@@ -1326,9 +1326,6 @@ void Unit::HandleDamageDealt(Unit* dealer, Unit* victim, uint32& damage, CleanDa
                 dealer->SetInCombatWith(victim);
                 victim->SetInCombatWith(dealer);
                 dealer->GetCombatManager().TriggerCombatTimer(victim);
-                // a creature that can still hit its victim keeps pursuing it
-                if (!dealer->IsPlayerControlled())
-                    victim->GetCombatManager().TriggerCombatTimer(dealer);
             }
         }
 

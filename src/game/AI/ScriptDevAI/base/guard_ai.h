@@ -20,6 +20,8 @@ enum GuardAI
     SAY_GUARD_SIL_AGGRO7            = 10954,
     SAY_GUARD_SIL_AGGRO8            = 10955,
 
+    SAY_GUARD_ORGRIMMAR_AGGRO       = 8891,
+
     // Goblin Cities & Events
     RATCHET_BRUISER                 = 3502,
     BOOTY_BAY_BRUISER               = 4624,
@@ -97,6 +99,7 @@ struct guardAI_orgrimmar : public guardAI
 {
     guardAI_orgrimmar(Creature* creature) : guardAI(creature) {}
 
+    void Aggro(Unit* who) override;
     void ReceiveEmote(Player* player, uint32 textEmote) override;
 };
 

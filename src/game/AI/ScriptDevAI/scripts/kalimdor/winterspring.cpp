@@ -45,9 +45,11 @@ enum
 
     SAY_AFTER_TORCH_1           = 7410,
     SAY_AFTER_TORCH_2           = 7411,
+    SAY_AFTER_TORCH_3           = 7364,
     SAY_AFTER_ALTAR             = 7412,
     SAY_ESCORT_FINISH_1         = 7434,
     SAY_ESCORT_FINISH_2         = 7435,
+    SAY_ESCORT_FAIL             = 7363,
 
     RANSHALLA_ESCORT_PATH       = 18015,
 };
@@ -91,6 +93,13 @@ struct npc_ranshallaAI : public npc_escortAI
                 for (GameObject* gobjects : *ranshallaObjects)
                     gobjects->ForcedDespawn();
             }
+
+            // Reset the altar in case the event was aborted
+            if (GameObject* altar = GetClosestGameObjectWithEntry(m_creature, GO_ELUNE_ALTAR, 100.0f))
+            {
+                altar->ResetDoorOrButton();
+                altar->SetFlag(GAMEOBJECT_FLAGS, GO_FLAG_NO_INTERACT);
+            }
         }
     }
 
@@ -103,11 +112,12 @@ struct npc_ranshallaAI : public npc_escortAI
                 DoBroadcastText(SAY_AFTER_ALTAR, m_creature);
             else
             {
-                switch (urand(0, 1))
+                switch (urand(0, 2))
                 {
                     case 0: DoBroadcastText(SAY_AFTER_TORCH_1, m_creature); break;
                     case 1: DoBroadcastText(SAY_AFTER_TORCH_2, m_creature); break;
-                }                
+                    case 2: DoBroadcastText(SAY_AFTER_TORCH_3, m_creature); break;
+                }
             }
             ResetTimer(RANSHALLA_MOVEMENT_DELAY, 2000);
         }
@@ -138,6 +148,7 @@ struct npc_ranshallaAI : public npc_escortAI
         // If Ranshalla cast the torch lightening spell for too long she will trigger SPELL_RANSHALLA_DESPAWN (quest failed and despawn)
         if (spell->Id == SPELL_RANSHALLA_DESPAWN)
         {
+            DoBroadcastText(SAY_ESCORT_FAIL, m_creature);
             FailQuestForPlayerAndGroup();
             m_creature->ForcedDespawn();
         }
@@ -159,6 +170,7 @@ struct npc_ranshallaAI : public npc_escortAI
         }
     }
 };
+
 bool QuestAccept_npc_ranshalla(Player* player, Creature* creature, const Quest* quest)
 {
     if (quest->GetQuestId() == QUEST_GUARDIANS_ALTAR)

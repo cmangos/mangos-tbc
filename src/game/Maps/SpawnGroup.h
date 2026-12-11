@@ -64,6 +64,9 @@ class SpawnGroup
         bool IsRespawnOverriden() const;
         uint32 GetRandomRespawnTime() const;
 
+        // in dungeons, only the spawns picked on first spawn are used again
+        virtual bool KeepsChosenSpawns() const = 0;
+
     protected:
         SpawnGroupEntry const& m_entry;
         Map& m_map;
@@ -103,6 +106,8 @@ class CreatureGroup : public SpawnGroup
 
         bool HasGroupMember(WorldObject* wo) const;
 
+        bool KeepsChosenSpawns() const override;
+
     private:
         void ClearRespawnTimes();
         FormationDataSPtr m_formationData;
@@ -122,6 +127,8 @@ class GameObjectGroup : public SpawnGroup
         void RemoveObject(WorldObject* wo) override;
 
         void Despawn(uint32 timeMSToDespawn = 0, uint32 forcedDespawnTime = 0) override;
+
+        bool KeepsChosenSpawns() const override;
 };
 
 class FormationSlotData

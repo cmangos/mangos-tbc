@@ -27,7 +27,8 @@ EndScriptData */
 instance_old_hillsbrad::instance_old_hillsbrad(Map* pMap) : ScriptedInstance(pMap),
     m_uiBarrelCount(0),
     m_uiThrallEventCount(0),
-    m_uiDrakeStep(0)
+    m_uiDrakeStep(0),
+    m_uiWave(0)
 {
     Initialize();
 }
@@ -42,6 +43,8 @@ enum OHFActions
 
 void instance_old_hillsbrad::Initialize()
 {
+    memset(&m_auiEncounter, 0, sizeof(m_auiEncounter));
+
     // On soft reset - Those trash respawns again
     // Trash in the Huts that cant respawn when Lieutnant Drake is alive
     instance->GetVariableManager().SetVariable(WORLD_STATE_OLD_HILLSBRAD_CUSTOM_DRAKE_TRASH_RESPAWN, 0);
@@ -50,20 +53,9 @@ void instance_old_hillsbrad::Initialize()
     // Trash and friendly npcs around tarren mill that get despawned during Epoch Hunter Event
     instance->GetVariableManager().SetVariable(WORLD_STATE_OLD_HILLSBRAD_CUSTOM_TARREN_MILL_DESPAWN, 0);
 
-    // If Escort got finished we keep Barrels and all Escort related NPCs despawned
-    if (GetData(TYPE_THRALL_EVENT) == DONE)
-        instance->GetVariableManager().SetVariable(WORLD_STATE_OLD_HILLSBRAD_CUSTOM_THRALL_ESCORT, 1);
-    else
-    {
-        instance->GetVariableManager().SetVariable(WORLD_STATE_OLD_HILLSBRAD_CUSTOM_THRALL_ESCORT, 0);
-        // For safety reason (crash)
-        HandleThrallRelocation();        
-    }
-
     AddCustomAction(OHF_BARREL_RP, true, [&]() { DoBarrelRP(); });
     AddCustomAction(OHF_THRALL_RESET, true, [&]() { HandleThrallRelocation(); });
     AddCustomAction(OHF_EPOCH_WAVES, true, [&]() { SpawnWave(); });
-    memset(&m_auiEncounter, 0, sizeof(m_auiEncounter));
 }
 
 void instance_old_hillsbrad::OnCreatureCreate(Creature* pCreature)
@@ -108,9 +100,16 @@ void instance_old_hillsbrad::OnCreatureRespawn(Creature* creature)
             else if (m_uiThrallEventCount <= MAX_WIPE_COUNTER)
                 DoBroadcastText(SAY_ERONZION_RESET_THRALL, creature);
         }
+        break;
         case NPC_EROZION:
             if (creature->HasStringId("OHF_EROZION_TARRENMILL"))
                 UpdateEscortQuestCredit();
+        break;
+        case NPC_TARETHA:
+            // Spawned after Thrall already reached the Inn (respawn or debug command) - she has to be ready for gossip
+            if (GetData(TYPE_ESCORT_INN) == DONE && GetData(TYPE_EPOCH) != DONE)
+                creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+            break;
     }
 }
 void instance_old_hillsbrad::OnCreatureDeath(Creature* pCreature)
@@ -162,7 +161,7 @@ void instance_old_hillsbrad::OnObjectCreate(GameObject* pGo)
 
 void instance_old_hillsbrad::OnCreatureGroupDespawn(CreatureGroup* creatureGroup, Creature* /*pCreature*/)
 {
-    if (creatureGroup->HasStringId("OHF_BARN_GROUP"))
+    if (creatureGroup->HasStringId("OHF_STUN_PHASE_4_UNIT"))
         if (Creature* thrall = GetSingleCreatureFromStorage(NPC_THRALL))
             if (thrall->IsAlive())
                 thrall->GetMotionMaster()->UnpauseWaypoints();
@@ -181,8 +180,17 @@ void instance_old_hillsbrad::OnCreatureGroupDespawn(CreatureGroup* creatureGroup
             SpawnWave();
 }
 
-void instance_old_hillsbrad::OnPlayerEnter(Player* pPlayer)
+void instance_old_hillsbrad::OnPlayerEnter(Player* /*player*/)
 {
+    // If Escort got finished we keep Barrels and all Escort related NPCs despawned
+    if (GetData(TYPE_THRALL_EVENT) == DONE)
+        instance->GetVariableManager().SetVariable(WORLD_STATE_OLD_HILLSBRAD_CUSTOM_THRALL_ESCORT, 1);
+    else
+    {
+        // Respawn Thrall after a crash, but don't skip the reset timer or the wipe limit
+        if (GetData(TYPE_THRALL_EVENT) != FAIL)
+            HandleThrallRelocation();
+    }
 }
 
 void instance_old_hillsbrad::HandleThrallRelocation()
@@ -248,7 +256,8 @@ void instance_old_hillsbrad::HandleThrallRelocation()
         if (SpawnGroup* thrallGroup = instance->GetSpawnManager().GetSpawnGroup("OHF_THRALL_PRISON"))
             thrallGroup->Spawn(true, true);
 
-        DoUseDoorOrButton(GO_PRISON_DOOR);
+        // Only close the door if it is open
+        DoUseOpenableObject(GO_PRISON_DOOR, false);
     }
 }
 
@@ -257,7 +266,6 @@ void instance_old_hillsbrad::SetData(uint32 uiType, uint32 uiData)
     switch (uiType)
     {
         case TYPE_BARREL_DIVERSION:
-            m_auiEncounter[uiType] = uiData;
             if (uiData == SPECIAL)
             {
                 if (m_uiBarrelCount >= MAX_BARRELS)
@@ -274,10 +282,12 @@ void instance_old_hillsbrad::SetData(uint32 uiType, uint32 uiData)
                 {
                     ResetTimer(OHF_BARREL_RP, 3000);
                     m_uiDrakeStep = 1;
+                    // Change to IN_PROGRESS for gossip condition handling
+                    SetData(TYPE_BARREL_DIVERSION, IN_PROGRESS);
                 }
-                // Change to IN_PROGRESS for gossip condition handling
-                SetData(TYPE_BARREL_DIVERSION, IN_PROGRESS);
             }
+            else
+                m_auiEncounter[uiType] = uiData;
             break;
         case TYPE_THRALL_EVENT:
             // nothing to do if already done and thrall respawn
@@ -314,6 +324,7 @@ void instance_old_hillsbrad::SetData(uint32 uiType, uint32 uiData)
                 if (GetData(TYPE_EPOCH_WAVE) == IN_PROGRESS)
                 {
                     SetData(TYPE_EPOCH_WAVE, NOT_STARTED);
+                    m_uiWave = 0;
                     DisableTimer(OHF_EPOCH_WAVES);
                 }
                 if (m_uiThrallEventCount <= MAX_WIPE_COUNTER)
@@ -356,6 +367,13 @@ void instance_old_hillsbrad::SetData(uint32 uiType, uint32 uiData)
             m_auiEncounter[uiType] = uiData;
             if (uiData == DONE)
             {
+                // The event is finished as soon as Epoch Hunter is dead, Thrall can't fail it anymore
+                // Unknown: what happens on retail if the server crashes after Epoch Hunter died but before the end RP is finished
+                // Currently the escort can't be repeated and the end RP (including Erozion in Tarren Mill) is lost
+                // If needed, a GM can reset the escort to a given state with the debug commands (prison, skarloc, barn, epoch)
+                SetData(TYPE_THRALL_EVENT, DONE);
+                DisableTimer(OHF_THRALL_RESET);
+
                 // Safety
                 if (GetData(TYPE_EPOCH_WAVE) == IN_PROGRESS)
                 {
@@ -390,7 +408,7 @@ void instance_old_hillsbrad::SetData(uint32 uiType, uint32 uiData)
         std::ostringstream saveStream;
         saveStream << m_auiEncounter[0] << " " << m_auiEncounter[1] << " " << m_auiEncounter[2] << " "
                    << m_auiEncounter[3] << " " << m_auiEncounter[4] << " " << m_auiEncounter[5] << " "
-                   << m_auiEncounter[6];
+                   << m_auiEncounter[6] << " " << m_auiEncounter[7] << " " << m_auiEncounter[8];
 
         m_strInstData = saveStream.str();
 
@@ -419,7 +437,7 @@ void instance_old_hillsbrad::Load(const char* chrIn)
 
     std::istringstream loadStream(chrIn);
     loadStream >> m_auiEncounter[0] >> m_auiEncounter[1] >> m_auiEncounter[2] >> m_auiEncounter[3]
-               >> m_auiEncounter[4] >> m_auiEncounter[5] >> m_auiEncounter[6];
+               >> m_auiEncounter[4] >> m_auiEncounter[5] >> m_auiEncounter[6] >> m_auiEncounter[7] >> m_auiEncounter[8];
 
     for (uint32& i : m_auiEncounter)
     {
@@ -471,7 +489,8 @@ void instance_old_hillsbrad::ExecuteChatCommand(ChatHandler* handler, char* args
         SetData(TYPE_ESCORT_BARN, NOT_STARTED);
         SetData(TYPE_ESCORT_INN, NOT_STARTED);
         SetData(TYPE_EPOCH, NOT_STARTED);
-        SetData(TYPE_THRALL_EVENT, NOT_STARTED);
+        // SetData can't change the event once it is DONE, the new state is set in HandleThrallRelocation
+        m_auiEncounter[TYPE_THRALL_EVENT] = NOT_STARTED;
         if (Creature* thrall = GetSingleCreatureFromStorage(NPC_THRALL, true))
             thrall->ForcedDespawn();
         HandleThrallRelocation();
@@ -483,7 +502,8 @@ void instance_old_hillsbrad::ExecuteChatCommand(ChatHandler* handler, char* args
         SetData(TYPE_ESCORT_BARN, NOT_STARTED);
         SetData(TYPE_ESCORT_INN, NOT_STARTED);
         SetData(TYPE_EPOCH, NOT_STARTED);
-        SetData(TYPE_THRALL_EVENT, IN_PROGRESS);
+        // SetData can't change the event once it is DONE, the new state is set in HandleThrallRelocation
+        m_auiEncounter[TYPE_THRALL_EVENT] = NOT_STARTED;
         if (Creature* thrall = GetSingleCreatureFromStorage(NPC_THRALL, true))
             thrall->ForcedDespawn();
         HandleThrallRelocation();
@@ -495,7 +515,8 @@ void instance_old_hillsbrad::ExecuteChatCommand(ChatHandler* handler, char* args
         SetData(TYPE_ESCORT_BARN, DONE);
         SetData(TYPE_ESCORT_INN, NOT_STARTED);
         SetData(TYPE_EPOCH, NOT_STARTED);
-        SetData(TYPE_THRALL_EVENT, IN_PROGRESS);
+        // SetData can't change the event once it is DONE, the new state is set in HandleThrallRelocation
+        m_auiEncounter[TYPE_THRALL_EVENT] = NOT_STARTED;
         if (Creature* thrall = GetSingleCreatureFromStorage(NPC_THRALL, true))
             thrall->ForcedDespawn();
         HandleThrallRelocation();
@@ -507,7 +528,8 @@ void instance_old_hillsbrad::ExecuteChatCommand(ChatHandler* handler, char* args
         SetData(TYPE_ESCORT_BARN, DONE);
         SetData(TYPE_ESCORT_INN, DONE);
         SetData(TYPE_EPOCH, NOT_STARTED);
-        SetData(TYPE_THRALL_EVENT, IN_PROGRESS);
+        // SetData can't change the event once it is DONE, the new state is set in HandleThrallRelocation
+        m_auiEncounter[TYPE_THRALL_EVENT] = NOT_STARTED;
         if (Creature* thrall = GetSingleCreatureFromStorage(NPC_THRALL, true))
             thrall->ForcedDespawn();
         HandleThrallRelocation();
@@ -605,6 +627,9 @@ void instance_old_hillsbrad::DoBarrelRP()
 
 void instance_old_hillsbrad::SpawnWave()
 {
+    if (GetData(TYPE_EPOCH_WAVE) != IN_PROGRESS)
+        return;
+
     switch (m_uiWave)
     {
         case 1: 
@@ -646,6 +671,8 @@ void instance_old_hillsbrad::SpawnWave()
             if (Creature* epoch = GetSingleCreatureFromStorage(NPC_EPOCH))
                 if (epoch->IsAlive())
                     epoch->GetMotionMaster()->MoveWaypoint();
+            DisableTimer(OHF_EPOCH_WAVES);
+            m_uiWave = 5;
             break;
         }
     }

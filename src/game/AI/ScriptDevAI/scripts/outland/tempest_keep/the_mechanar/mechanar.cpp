@@ -304,10 +304,38 @@ void instance_mechanar::ExecuteChatCommand(ChatHandler* handler, char* args)
     }
 }
 
+enum
+{
+    SPELL_CHARGED_ARCANE_MISSILE = 35012,
+    SPELL_CHARGED_ARCANE_MISSILE_H = 38941,
+    SPELL_PATROLLER_ARCANE_EXPLOSION = 35014,
+    SPELL_PATROLLER_ARCANE_EXPLOSION_H = 39348,
+};
+
+// 35012, 38941 - Charged Arcane Missile
+struct ChargedArcaneMissile : public SpellScript
+{
+    void OnHit(Spell* spell, SpellMissInfo missInfo) const override
+    {
+        if (missInfo != SPELL_MISS_NONE)
+            return;
+
+        if (Unit* target = spell->GetUnitTarget())
+        {
+            if (spell->m_spellInfo->Id == SPELL_CHARGED_ARCANE_MISSILE)
+                target->CastSpell(nullptr, SPELL_PATROLLER_ARCANE_EXPLOSION, TRIGGERED_OLD_TRIGGERED);
+            else if (spell->m_spellInfo->Id == SPELL_CHARGED_ARCANE_MISSILE_H)
+                target->CastSpell(nullptr, SPELL_PATROLLER_ARCANE_EXPLOSION_H, TRIGGERED_OLD_TRIGGERED);
+        }
+    }
+};
+
 void AddSC_instance_mechanar()
 {
     Script* pNewScript = new Script;
     pNewScript->Name = "instance_mechanar";
     pNewScript->GetInstanceData = &GetNewInstanceScript<instance_mechanar>;
     pNewScript->RegisterSelf();
+
+    RegisterSpellScript<ChargedArcaneMissile>("spell_charged_arcane_missile");
 }

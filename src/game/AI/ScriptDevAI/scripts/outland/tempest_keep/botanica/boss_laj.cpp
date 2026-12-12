@@ -29,6 +29,7 @@ enum
     EMOTE_SUMMON                = 10755,
 
     SPELL_ALLERGIC_REACTION     = 34697,
+    SPELL_ALLERGIC_REACTION_SPREAD = 34700,
     SPELL_TELEPORT_SELF         = 34673,
     SPELL_TRASH                 = 3391,
 
@@ -173,16 +174,24 @@ struct boss_lajAI : public CombatAI
     }
 };
 
+// 34697 - Allergic Reaction
+struct AllergicReactionAura : public AuraScript
+{
+    SpellAuraProcResult OnProc(Aura* aura, ProcExecutionData& /*procData*/) const override
+    {
+        // The contagion searches a nearby player itself instead of being cast on the source of the periodic damage
+        aura->GetTarget()->CastSpell(nullptr, SPELL_ALLERGIC_REACTION_SPREAD, TRIGGERED_OLD_TRIGGERED | TRIGGERED_INSTANT_CAST | TRIGGERED_DO_NOT_RESET_LEASH, nullptr, aura);
+        return SPELL_AURA_PROC_CANT_TRIGGER;
+    }
+};
+
 // 34700 - Allergic Reaction
 struct AllergicReaction : public SpellScript
 {
-    bool OnCheckTarget(const Spell* /*spell*/, Unit* target, SpellEffectIndex /*eff*/) const override
+    bool OnCheckTarget(const Spell* spell, Unit* target, SpellEffectIndex /*eff*/) const override
     {
-        // Player with aura 34697 can ONLY proc Aura 34700 on other player controlled targets
-        if (!target->IsPlayerControlled())
-            return false;
-
-        return true;
+        // Only spreads to other players who are not infected yet, never back to the npcs or to the contagious player itself
+        return target->IsPlayerControlled() && target != spell->GetCaster() && !target->HasAura(SPELL_ALLERGIC_REACTION_SPREAD);
     }
 };
 
@@ -193,5 +202,6 @@ void AddSC_boss_laj()
     pNewScript->GetAI = &GetNewAIInstance<boss_lajAI>;
     pNewScript->RegisterSelf();
 
+    RegisterSpellScript<AllergicReactionAura>("spell_allergic_reaction_aura");
     RegisterSpellScript<AllergicReaction>("spell_allergic_reaction");
 }

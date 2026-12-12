@@ -24,12 +24,65 @@ EndScriptData */
 #include "AI/ScriptDevAI/include/sc_common.h"
 #include "mechanar.h"
 
-instance_mechanar::instance_mechanar(Map* map) : ScriptedInstance(map),
-    m_bridgeEventTimer(2000),
-    m_bridgeEventPhase(0),
-    m_pathaleonEngageTimer(0)
+enum MechanarActions
+{
+    MECHANAR_TRIGGER_BRIDGE_01,
+    MECHANAR_TRIGGER_BRIDGE_02,
+    MECHANAR_ACTION_MAX,
+};
+
+instance_mechanar::instance_mechanar(Map* map) : ScriptedInstance(map)
 {
     Initialize();
+
+    // Bridge part 1 trigger: X < 270, Y < -12, Z > 26.3
+    auto posCheckTrigger01 = [](Unit const* unit) -> bool
+    {
+        return unit->GetPositionX() < 270.f && unit->GetPositionY() < -12.f && unit->GetPositionZ() > 26.3f;
+    };
+
+    auto successEvent01 = [&]()
+    {
+        if (SpawnGroup* wave01 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_01"))
+            wave01->Spawn(true, true);
+        if (GetData(TYPE_BRIDGEEVENT) != DONE)
+            SetData(TYPE_BRIDGEEVENT, IN_PROGRESS);
+    };
+
+    // Bridge part 2 trigger: X < 155, Y > 2.5, Z > 24.5
+    // Second bridge trigger is independent of waves 01-03
+    auto posCheckTrigger02 = [](Unit const* unit) -> bool
+    {
+        return unit->GetPositionX() < 155.f && unit->GetPositionY() > 2.5f && unit->GetPositionZ() > 24.5f;
+    };
+
+    auto successEvent02 = [&]()
+    {
+        if (SpawnGroup* wave04 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_04"))
+            wave04->Spawn(true, true);
+    };
+
+    AddInstanceEvent(MECHANAR_TRIGGER_BRIDGE_01, posCheckTrigger01, successEvent01);
+    AddInstanceEvent(MECHANAR_TRIGGER_BRIDGE_02, posCheckTrigger02, successEvent02);
+}
+
+void instance_mechanar::AddInstanceEvent(uint32 id, std::function<bool(Unit const*)> check, std::function<void()> successEvent)
+{
+    AddCustomAction(id, false, [instance = this->instance, check = check, successEvent = successEvent, id, this]()
+    {
+        for (const auto& data : instance->GetPlayers())
+        {
+            if (data.getSource()->IsGameMaster())
+                continue;
+
+            if (check(data.getSource()))
+            {
+                successEvent();
+                return;
+            }
+        }
+        ResetTimer(id, 1000);
+    });
 }
 
 void instance_mechanar::Initialize()
@@ -47,7 +100,8 @@ void instance_mechanar::OnPlayerEnter(Player* player)
     if (GetSingleCreatureFromStorage(NPC_PATHALEON, true))
         return;
 
-    player->SummonCreature(aBridgeEventLocs[6][0].m_spawnEntry, aBridgeEventLocs[6][0].m_fx, aBridgeEventLocs[6][0].m_fy, aBridgeEventLocs[6][0].m_fz, aBridgeEventLocs[6][0].m_fo, TEMPSPAWN_DEAD_DESPAWN, 0);
+    if (SpawnGroup* pathaleon = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_PATHALEON"))
+        pathaleon->Spawn(true, false);
 }
 
 void instance_mechanar::OnCreatureCreate(Creature* creature)
@@ -57,19 +111,36 @@ void instance_mechanar::OnCreatureCreate(Creature* creature)
         case NPC_PATHALEON:
             m_npcEntryGuidStore[creature->GetEntry()] = creature->GetObjectGuid();
             break;
-        case NPC_ASTROMAGE:
-        case NPC_PHYSICIAN:
-        case NPC_CENTURION:
-        case NPC_ENGINEER:
-        case NPC_NETHERBINDER:
-        case NPC_FORGE_DESTROYER:
-            if (creature->IsTemporarySummon())
-            {
-                creature->GetCombatManager().SetLeashingDisable(true);
-                m_bridgeTrashGuidSet.insert(creature->GetObjectGuid());
-            }
-            break;
     }
+}
+
+void instance_mechanar::OnCreatureRespawn(Creature* creature)
+{
+    if (creature->HasStringId("MECHANAR_PATHALEON"))
+        SetData(TYPE_BRIDGEEVENT, DONE);
+}
+
+void instance_mechanar::OnCreatureGroupDespawn(CreatureGroup* creatureGroup, Creature* /*creature*/)
+{
+    if (creatureGroup->HasStringId("MECHANAR_BRIDGE_WAVE_01"))
+        if (SpawnGroup* wave02 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_02"))
+            wave02->Spawn(true, true);
+
+    if (creatureGroup->HasStringId("MECHANAR_BRIDGE_WAVE_02"))
+        if (SpawnGroup* wave03 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_03"))
+            wave03->Spawn(true, true);
+
+    if (creatureGroup->HasStringId("MECHANAR_BRIDGE_WAVE_04"))
+        if (SpawnGroup* wave05 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_05"))
+            wave05->Spawn(true, true);
+
+    if (creatureGroup->HasStringId("MECHANAR_BRIDGE_WAVE_05"))
+        if (SpawnGroup* wave06 = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_BRIDGE_WAVE_06"))
+            wave06->Spawn(true, true);
+
+    if (creatureGroup->HasStringId("MECHANAR_BRIDGE_WAVE_06") && GetData(TYPE_PATHALEON) != DONE)
+        if (SpawnGroup* pathaleon = instance->GetSpawnManager().GetSpawnGroup("MECHANAR_PATHALEON"))
+            pathaleon->Spawn(true, false);
 }
 
 void instance_mechanar::OnObjectCreate(GameObject* go)
@@ -135,7 +206,7 @@ void instance_mechanar::SetData(uint32 type, uint32 data)
         std::ostringstream saveStream;
 
         saveStream << m_auiEncounter[0] << " " << m_auiEncounter[1] << " " << m_auiEncounter[2] << " "
-                   << m_auiEncounter[3]  << " " << m_auiEncounter[4];
+                   << m_auiEncounter[3] << " " << m_auiEncounter[4] << " " << m_auiEncounter[5];
 
         m_strInstData = saveStream.str();
 
@@ -164,7 +235,7 @@ void instance_mechanar::Load(const char* chrIn)
 
     std::istringstream loadStream(chrIn);
     loadStream >> m_auiEncounter[0] >> m_auiEncounter[1] >> m_auiEncounter[2] >> m_auiEncounter[3]
-               >> m_auiEncounter[4];
+               >> m_auiEncounter[4] >> m_auiEncounter[5];
 
     for (uint32& i : m_auiEncounter)
     {
@@ -182,106 +253,12 @@ void instance_mechanar::OnCreatureDeath(Creature* creature)
         case NPC_GYRO_KILL:      SetData(TYPE_GYRO_KILL, DONE); break;
         case NPC_IRON_HAND:      SetData(TYPE_IRON_HAND, DONE); break;
         case NPC_LORD_CAPACITUS: SetData(TYPE_CAPACITUS, DONE); break;
-
-        case NPC_ASTROMAGE:
-        case NPC_PHYSICIAN:
-        case NPC_CENTURION:
-        case NPC_ENGINEER:
-        case NPC_NETHERBINDER:
-        case NPC_FORGE_DESTROYER:
-            if (m_bridgeTrashGuidSet.find(creature->GetObjectGuid()) != m_bridgeTrashGuidSet.end())
-            {
-                m_bridgeTrashGuidSet.erase(creature->GetObjectGuid());
-
-                if (m_bridgeTrashGuidSet.empty())
-                {
-                    if (m_bridgeEventPhase == 3)
-                        m_bridgeEventTimer = 2000;
-                    else
-                        DoSpawnBridgeWave();
-                }
-            }
-            break;
     }
 }
 
-void instance_mechanar::DoSpawnBridgeWave()
+void instance_mechanar::Update(const uint32 diff)
 {
-    if (Player* player = GetPlayerInMap(true, false))
-    {
-        for (uint8 i = 0; i < MAX_BRIDGE_TRASH; ++i)
-        {
-            // Skip the blank entries
-            if (aBridgeEventLocs[m_bridgeEventPhase][i].m_spawnEntry == 0)
-                break;
-
-            if (Creature* temp = player->SummonCreature(aBridgeEventLocs[m_bridgeEventPhase][i].m_spawnEntry, aBridgeEventLocs[m_bridgeEventPhase][i].m_fx, aBridgeEventLocs[m_bridgeEventPhase][i].m_fy, aBridgeEventLocs[m_bridgeEventPhase][i].m_fz, aBridgeEventLocs[m_bridgeEventPhase][i].m_fo, TEMPSPAWN_DEAD_DESPAWN, 0))
-            {
-                temp->CastSpell(nullptr, SPELL_ETHEREAL_TELEPORT, TRIGGERED_NONE);
-
-                switch (m_bridgeEventPhase)
-                {
-                    case 0:
-                        SetData(TYPE_BRIDGEEVENT, IN_PROGRESS);
-                    case 1:
-                    case 2:
-                    case 3:
-                    case 4:
-                    case 5:
-                        temp->SetInCombatWithZone();
-                        break;
-                    case 6:                                 // Pathaleon
-                        SetData(TYPE_BRIDGEEVENT, DONE);
-                        DoBroadcastText(SAY_PATHALEON_INTRO, temp);
-                        m_pathaleonEngageTimer = 30000;
-                        break;
-                }
-            }
-        }
-    }
-    ++m_bridgeEventPhase;
-}
-
-void instance_mechanar::Update(uint32 diff)
-{
-    if (m_bridgeEventTimer)
-    {
-        if (m_bridgeEventTimer <= diff)
-        {
-            m_bridgeEventTimer = 2000;
-            for (const auto& data : instance->GetPlayers())
-            {
-                if (m_bridgeEventPhase == 0)
-                {
-                    if (data.getSource()->GetPositionZ() > 26.3f && data.getSource()->GetPositionY() < -12.f && data.getSource()->GetPositionX() < 270.f)
-                    {
-                        DoSpawnBridgeWave();
-                    }
-                }
-                else if (m_bridgeEventPhase == 3)
-                {
-                    if (data.getSource()->GetPositionZ() > 24.5f && data.getSource()->GetPositionY() > 2.5f && data.getSource()->GetPositionX() < 155.f)
-                    {
-                        DoSpawnBridgeWave();
-                    }
-                }
-            }
-        }
-        else
-            m_bridgeEventTimer -= diff;
-    }
-
-    if (m_pathaleonEngageTimer)
-    {
-        if (m_pathaleonEngageTimer <= diff)
-        {
-            m_pathaleonEngageTimer = 0;
-            if (Creature* Pathaleon = GetSingleCreatureFromStorage(NPC_PATHALEON))
-                Pathaleon->SetInCombatWithZone();
-        }
-        else
-            m_pathaleonEngageTimer -= diff;
-    }
+    UpdateTimers(diff);
 }
 
 void instance_mechanar::ShowChatCommands(ChatHandler* handler)
@@ -297,10 +274,9 @@ void instance_mechanar::ExecuteChatCommand(ChatHandler* handler, char* args)
     std::string val = result;
     if (val == "resetgauntlet")
     {
-        m_bridgeEventPhase = 0;
-        m_bridgeTrashGuidSet.clear();
-        m_bridgeEventTimer = 2000;
         SetData(TYPE_BRIDGEEVENT, NOT_STARTED);
+        ResetTimer(MECHANAR_TRIGGER_BRIDGE_01, 1000);
+        ResetTimer(MECHANAR_TRIGGER_BRIDGE_02, 1000);
     }
 }
 

@@ -96,6 +96,10 @@ class WaypointMovementGenerator<Creature>
         void SetForcedMovement(ForcedMovement forcedMovement) { m_forcedMovement = forcedMovement; }
         void SetGuid(ObjectGuid guid) { m_guid = guid; }
 
+        // position where the waypoints were left while stashed by the motion master
+        void SetPausePoint(Position const& pos) { m_pausePoint = pos; }
+        Position const& GetPausePoint() const { return m_pausePoint; }
+
         void UnitSpeedChanged() override { m_speedChanged = true; }
 
     protected:
@@ -120,6 +124,7 @@ class WaypointMovementGenerator<Creature>
         int32 m_scriptTime;                                 // filled with delay change when script is instantly executed and want to change node delay
         uint32 m_lastReachedWaypoint;
         Position m_resetPoint;
+        Position m_pausePoint;
 
         uint32 m_pathId;
         int32 m_pathDuration;

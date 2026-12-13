@@ -367,6 +367,8 @@ Defining a buddy could be done in several way:
                                             * dataint1 = enum ForcedMovement
                                             * dataint2 = dbscripts_on_relay id
                                             * dataint3 = 0x1 to make it main movegen and persist through combat evade
+                                                         Waypoints of resultingSource are kept. When they are unpaused (SCRIPT_COMMAND_PAUSE_WAYPOINTS),
+                                                         resultingSource returns to where the dynamic move started and resumes its waypoints
 
 38 SCRIPT_COMMAND_SEND_MAIL                 Send a mail from resSource  to resTarget
                                             * resultingSource = Creature OR NULL, resTarget must be Player

@@ -584,11 +584,17 @@ void GameObject::Update(const uint32 diff)
         {
             sWorldState.HandleGameObjectRevertState(this);
 
+            // Buttons without respawn time stay in the world and need their linked trap for the next use
+            bool const keepLinkedTrap = GetGoType() == GAMEOBJECT_TYPE_BUTTON && HasStaticDBSpawnData() && !m_respawnDelay && !m_forcedDespawn;
+
             // If nearby linked trap exists, despawn it
-            if (GameObject* linkedTrap = GetLinkedTrap())
+            if (!keepLinkedTrap)
             {
-                linkedTrap->SetLootState(GO_JUST_DEACTIVATED);
-                linkedTrap->Delete();
+                if (GameObject* linkedTrap = GetLinkedTrap())
+                {
+                    linkedTrap->SetLootState(GO_JUST_DEACTIVATED);
+                    linkedTrap->Delete();
+                }
             }
 
             bool preventDespawn = false;

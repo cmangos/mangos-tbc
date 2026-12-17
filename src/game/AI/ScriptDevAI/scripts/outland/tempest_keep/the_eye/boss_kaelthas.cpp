@@ -1032,6 +1032,7 @@ struct advisor_base_ai : public CombatAI
 
         SetDeathPrevention(false);
         m_resurrected = true;
+        HandleSpellSwitch();
     }
 
     virtual void HandleSpellSwitch() = 0;

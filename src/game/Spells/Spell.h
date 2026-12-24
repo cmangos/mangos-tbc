@@ -55,7 +55,7 @@ enum SpellCastFlags
     CAST_FLAG_UNKNOWN8          = 0x00000080,
     CAST_FLAG_UNKNOWN9          = 0x00000100,               // Sent on SMSG_SPELL_GO
     CAST_FLAG_UNKNOWN10         = 0x00000200,
-    CAST_FLAG_UNKNOWN11         = 0x00000400,
+    CAST_FLAG_PROCESS_MISSES_FIRST = 0x00000400,
     CAST_FLAG_PREDICTED_POWER   = 0x00000800,               // wotlk, trigger rune cooldown
     CAST_FLAG_UNKNOWN13         = 0x00001000,
     CAST_FLAG_UNKNOWN14         = 0x00002000,

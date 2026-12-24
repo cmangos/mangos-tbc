@@ -152,6 +152,21 @@ class PathFinder
 
         dtPolyRef getPathPolyByPosition(const dtPolyRef* polyPath, uint32 polyPathSize, const float* point, float* distance = nullptr, const float maxDist = 3.0f) const;
         dtPolyRef getPolyByLocation(const float* point, float* distance);
+        // liquid nav flags the unit swims through with the swim path logic, 0 if it does not use it
+        uint16 getSwimLiquidFlags() const;
+        // poly on the water surface above or below a point inside a liquid, only for creatures that can swim there
+        dtPolyRef getWaterSurfacePoly(const Vector3& pos, float* distance) const;
+        bool pathCrossesLiquid() const;
+        // lowers a path point on the water surface to the swim depth of the unit, false if the point is not inside a liquid
+        bool moveIntoLiquid(Vector3& point) const;
+        // random swim height at a point inside the water, around the given center height
+        float getRandomSwimDepth(const Vector3& point, float centerZ, float range) const;
+        // true if the water at the point is deep enough for the unit to swim
+        bool isSwimmableDepth(const Vector3& point) const;
+        // last point between a point in the water and a dry point where the unit can still swim
+        Vector3 getWaterEdge(const Vector3& inWater, const Vector3& outOfWater) const;
+        // replaces path points inside the water with validated straight swim segments
+        void BuildSwimShortcuts();
         bool HaveTile(const Vector3& p) const;
         bool HaveTileOrTerrain(const Vector3& p) const;
 

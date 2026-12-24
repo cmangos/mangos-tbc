@@ -783,6 +783,7 @@ class ChatHandler
         bool HandleArenaTeamPointSet(char* args);
 
         bool HandleMmapPathCommand(char* args);
+        bool HandleMmapSwimTestCommand(char* args);
         bool HandleMmapLocCommand(char* args);
         bool HandleMmapLoadedTilesCommand(char* args);
         bool HandleMmapStatsCommand(char* args);

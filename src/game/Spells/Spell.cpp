@@ -4461,7 +4461,7 @@ void Spell::SendSpellGo()
         castFlags |= CAST_FLAG_PERSISTENT_AA;
 
     if (m_castItemGuid)
-        castFlags |= CAST_FLAG_UNKNOWN7;
+        castFlags |= CAST_FLAG_DONT_INTERRUPT_TRADESKILL_RECAST;
 
     auto const isMissed = [](TargetInfo const& target)
     {

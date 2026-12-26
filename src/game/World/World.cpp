@@ -834,10 +834,15 @@ void World::LoadConfigSettings(bool reload)
     else if (dataPath.at(dataPath.length() - 1) != '/' && dataPath.at(dataPath.length() - 1) != '\\')
         dataPath.append("/");
 
+    // found as the other files of the server are, when it is started from another folder
+    std::string const maps = Config::FindFile(dataPath + "maps");
+    if (maps != dataPath + "maps")
+        dataPath = maps.substr(0, maps.size() - strlen("maps"));
+
     if (reload)
     {
         if (dataPath != m_dataPath)
-            sLog.outError("DataDir option can't be changed at mangosd.conf reload, using current value (%s).", m_dataPath.c_str());
+            sLog.outError("The setting DataDir can't be changed while the server runs, using current value (%s).", m_dataPath.c_str());
     }
     else
     {
@@ -908,7 +913,7 @@ void World::SetInitialWorldSettings()
              (!MapManager::ExistMapAndVMap(530, 10349.6f, -6357.29f) ||             // BloodElf
               !MapManager::ExistMapAndVMap(530, -3961.64f, -13931.2f))))             // Draenei
     {
-        sLog.outError("Correct *.map files not found in path '%smaps' or *.vmtree/*.vmtile files in '%svmaps'. Please place *.map and vmap files in appropriate directories or correct the DataDir value in the mangosd.conf file.", m_dataPath.c_str(), m_dataPath.c_str());
+        sLog.outError("Correct *.map files not found in path '%smaps' or *.vmtree/*.vmtile files in '%svmaps'. Please place *.map and vmap files in appropriate directories or give their folder: mangosd --set DataDir=<folder>.", m_dataPath.c_str(), m_dataPath.c_str());
         Log::WaitBeforeContinueIfNeed();
         exit(1);
     }

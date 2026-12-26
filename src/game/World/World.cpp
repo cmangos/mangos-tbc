@@ -218,7 +218,9 @@ World::AddSession_(WorldSession* s)
 
     if (FindSession(s->GetAccountId()))
     {
+        // two connections logged in before either had a session: the first one keeps it, deleting the other closes its socket
         sLog.outError("Trying to add an already existing session");
+        delete s;
         return;
     }
 
@@ -251,7 +253,10 @@ World::AddSession_(WorldSession* s)
         }
     }
 
-    m_sessions[s->GetAccountId()] = s;
+    {
+        std::lock_guard<std::mutex> guard(m_sessionsLock);
+        m_sessions[s->GetAccountId()] = s;
+    }
 
     uint32 Sessions = GetActiveAndQueuedSessionCount();
     uint32 pLimit = GetPlayerAmountLimit();
@@ -2223,7 +2228,10 @@ void World::UpdateSessions(uint32 diff)
         if (!pSession->Update(diff))
         {
             RemoveQueuedSession(pSession);
-            itr = m_sessions.erase(itr);
+            {
+                std::lock_guard<std::mutex> guard(m_sessionsLock);
+                itr = m_sessions.erase(itr);
+            }
             delete pSession;
         }
         else

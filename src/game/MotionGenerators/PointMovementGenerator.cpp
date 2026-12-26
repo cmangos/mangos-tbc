@@ -58,7 +58,7 @@ void PointMovementGenerator::Finalize(Unit& unit)
         else
             unit.InterruptMoving();
     }
-    else
+    else if (!m_arrivalInformed)
         MovementInform(unit);
 }
 
@@ -85,7 +85,22 @@ bool PointMovementGenerator::Update(Unit& unit, const uint32&/* diff*/)
     if ((!unit.hasUnitState(UNIT_STAT_ROAMING_MOVE) && unit.movespline->Finalized()) || m_speedChanged)
         Initialize(unit);
 
-    return !unit.movespline->Finalized();
+    if (!unit.movespline->Finalized())
+        return true;
+
+    // a main movement alone in the stack never expires, so its arrival is informed here instead of in Finalize
+    // it stays the main movement, also if a new movement is started by the inform
+    if (GetMovementGeneratorType() == POINT_MOTION_TYPE && unit.GetMotionMaster()->size() == 1)
+    {
+        if (!m_arrivalInformed && unit.hasUnitState(UNIT_STAT_ROAMING_MOVE))
+        {
+            m_arrivalInformed = true;
+            MovementInform(unit);
+        }
+        return true;
+    }
+
+    return false;
 }
 
 void PointMovementGenerator::Move(Unit& unit)

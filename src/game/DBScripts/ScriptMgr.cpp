@@ -2833,8 +2833,8 @@ bool ScriptAction::ExecuteDbscriptCommand(WorldObject* pSource, WorldObject* pTa
                 z = std::max(z, pTarget->GetPositionZ());
                 source->UpdateAllowedPositionZ(x, y, z);
             }
-            if ((m_script->textId[2] & 0x1) != 0) // make it main movegen
-                source->GetMotionMaster()->Clear(false, true);
+            if ((m_script->textId[2] & 0x1) != 0) // make it main movegen, waypoints are kept and resumed on unpause
+                source->GetMotionMaster()->ClearAndStashWaypoints();
             source->GetMotionMaster()->MovePoint(1, Position(x, y, z, 0.f), ForcedMovement(m_script->textId[0]), 0.f, true, pTarget ? pTarget->GetObjectGuid() : ObjectGuid(), m_script->textId[1]);
             break;
         }

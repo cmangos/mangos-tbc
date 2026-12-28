@@ -21,8 +21,8 @@
 
 DROP TABLE IF EXISTS `character_db_version`;
 CREATE TABLE `character_db_version` (
-  `required_s2493_01_characters_playerbot_saved_data_drop` bit(1) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Last applied sql update to DB';
+  `required_s2497_01_characters_innodb` bit(1) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Last applied sql update to DB';
 
 --
 -- Dumping data for table `character_db_version`
@@ -210,7 +210,7 @@ CREATE TABLE `bugreport` (
   `type` longtext NOT NULL,
   `content` longtext NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Debug System';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Debug System';
 
 --
 -- Dumping data for table `bugreport`
@@ -697,7 +697,7 @@ CREATE TABLE `character_spell_cooldown` (
   `CategoryExpireTime` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT 'Spell category cooldown expire time',
   `ItemId` int(11) unsigned NOT NULL DEFAULT '0' COMMENT 'Item Identifier',
   PRIMARY KEY (`guid`,`SpellId`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 --
 -- Dumping data for table `character_spell_cooldown`
@@ -932,7 +932,7 @@ CREATE TABLE `event_group_chosen` (
 `eventGroup` mediumint(8) unsigned NOT NULL DEFAULT '0',
 `entry` mediumint(8) unsigned NOT NULL DEFAULT '0',
 PRIMARY KEY (`eventGroup`,`entry`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 COMMENT='Quest Group picked';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='Quest Group picked';
 
 --
 -- Dumping data for table `event_group_chosen`
@@ -951,7 +951,7 @@ DROP TABLE IF EXISTS `game_event_status`;
 CREATE TABLE `game_event_status` (
   `event` smallint(6) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`event`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Game event system';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Game event system';
 
 --
 -- Dumping data for table `game_event_status`

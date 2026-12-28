@@ -2,8 +2,8 @@
 
 DROP TABLE IF EXISTS `logs_db_version`;
 CREATE TABLE `logs_db_version` (
-  `required_s2433_01_logs_anticheat` bit(1) DEFAULT NULL
-) ENGINE=MyISAM DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Last applied sql update to DB';
+  `required_s2497_01_logs_innodb` bit(1) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC COMMENT='Last applied sql update to DB';
 
 LOCK TABLES `logs_db_version` WRITE;
 /*!40000 ALTER TABLE `logs_db_version` DISABLE KEYS */;

@@ -548,8 +548,7 @@ void ObjectMgr::LoadCreatureTemplates()
             }
         }
 
-        // used later for scale
-        CreatureDisplayInfoEntry const* displayScaleEntry = nullptr;
+        bool hasValidModel = false;
 
         for (int j = 0; j < MAX_CREATURE_MODEL; ++j)
         {
@@ -561,8 +560,8 @@ void ObjectMgr::LoadCreatureTemplates()
                     sLog.outErrorDb("Creature (Entry: %u) has nonexistent modelid_%d (%u), can crash client", cInfo->Entry, j + 1, cInfo->DisplayId[j]);
                     const_cast<CreatureInfo*>(cInfo)->DisplayId[j] = 0;
                 }
-                else if (!displayScaleEntry)
-                    displayScaleEntry = displayEntry;
+                else
+                    hasValidModel = true;
 
                 CreatureModelInfo const* minfo = sCreatureModelStorage.LookupEntry<CreatureModelInfo>(cInfo->DisplayId[j]);
                 if (!minfo)
@@ -570,7 +569,7 @@ void ObjectMgr::LoadCreatureTemplates()
             }
         }
 
-        if (!displayScaleEntry)
+        if (!hasValidModel)
             sLog.outErrorDb("Creature (Entry: %u) has nonexistent modelid in modelid_1/modelid_2/modelid_3/modelid_4", cInfo->Entry);
 
         if (!cInfo->MinLevel)
@@ -686,14 +685,9 @@ void ObjectMgr::LoadCreatureTemplates()
                 sLog.outErrorDb("Table `creature_template` have creature (Entry: %u) with vendor_id %u but not have flag UNIT_NPC_FLAG_VENDOR (%u), vendor items will ignored.", cInfo->Entry, cInfo->VendorTemplateId, UNIT_NPC_FLAG_VENDOR);
         }
 
-        /// if not set custom creature scale then load scale from CreatureDisplayInfo.dbc
+        // the client applies the scale of CreatureDisplayInfo.dbc itself
         if (cInfo->Scale <= 0.0f)
-        {
-            if (displayScaleEntry)
-                const_cast<CreatureInfo*>(cInfo)->Scale = displayScaleEntry->scale;
-            else
-                const_cast<CreatureInfo*>(cInfo)->Scale = DEFAULT_OBJECT_SCALE;
-        }
+            const_cast<CreatureInfo*>(cInfo)->Scale = DEFAULT_OBJECT_SCALE;
 
         if (cInfo->StringID1 && !sScriptMgr.ExistsStringId(cInfo->StringID1))
         {

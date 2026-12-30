@@ -797,7 +797,7 @@ void Creature::UpdateResistances(uint32 school)
 
 void Creature::UpdateArmor()
 {
-    float dynamic = (GetStat(STAT_AGILITY) * 2.0f);
+    float dynamic = GetStat(STAT_AGILITY); // creatures gain 1 armor per agility, players 2
 
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += dynamic;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);

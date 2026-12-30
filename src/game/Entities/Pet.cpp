@@ -1320,7 +1320,7 @@ void Pet::InitStatsForLevel(uint32 petlevel)
 
                 health = pInfo->health;
                 mana = 0;
-                armor = pInfo->armor;
+                armor = std::max(0.f, float(pInfo->armor) - pInfo->stats[STAT_AGILITY]); // agility is added in UpdateArmor
 
                 // First we divide attack time by standard attack time, and then multipy by level and damage mod.
                 uint32 mDmg = (GetAttackTime(BASE_ATTACK) * petlevel) / 2000;
@@ -1361,7 +1361,7 @@ void Pet::InitStatsForLevel(uint32 petlevel)
 
                 health = pInfo->health;
                 mana = pInfo->mana;
-                armor = pInfo->armor;
+                armor = std::max(0.f, float(pInfo->armor) - pInfo->stats[STAT_AGILITY]); // agility is added in UpdateArmor
 
                 // Info found in ClassLevelStats
                 if (CreatureClassLvlStats const* cCLS = sObjectMgr.GetCreatureClassLvlStats(petlevel, cInfo->UnitClass, cInfo->Expansion))

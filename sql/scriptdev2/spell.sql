@@ -801,6 +801,8 @@ INSERT INTO spell_scripts(Id, ScriptName) VALUES
 (34799,'spell_arcane_devastation'),
 (34697,'spell_allergic_reaction_aura'),
 (34700,'spell_allergic_reaction'),
+(35012,'spell_charged_arcane_missile'),
+(38941,'spell_charged_arcane_missile'),
 (34145,'spell_ritual_of_souls_dummy'),
 (34219,'spell_recharging_battery'),
 (32173,'spell_entangling_roots'),

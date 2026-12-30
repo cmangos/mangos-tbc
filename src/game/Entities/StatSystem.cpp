@@ -828,7 +828,7 @@ void Creature::UpdateAttackPowerAndDamage(bool ranged)
 
         val2 = GetStat(STAT_AGILITY) - GetCreateStat(STAT_AGILITY);
 
-        val2 += m_baseRAP * m_damageMultiplier;
+        val2 += m_baseRAP;
     }
     else
     {
@@ -845,8 +845,8 @@ void Creature::UpdateAttackPowerAndDamage(bool ranged)
                 break;
         }
 
-        // damage multiplier confirmed to apply to AP bonus
-        val2 += m_baseAP * m_damageMultiplier;
+        // damage multiplier applies to all AP including buffs, handled in UpdateDamagePhysical
+        val2 += m_baseAP;
     }
 
     SetModifierValue(unitMod, BASE_VALUE, val2);
@@ -868,6 +868,17 @@ void Creature::UpdateAttackPowerAndDamage(bool ranged)
     }
     else
         UpdateDamagePhysical(RANGED_ATTACK);
+}
+
+float Creature::GetBaseAttackTimeSeconds() const
+{
+    uint32 attackTime = GetCreatureInfo()->MeleeBaseAttackTime;
+    return (attackTime ? attackTime : BASE_ATTACK_TIME) / 1000.f;
+}
+
+float Creature::GetPhysicalDamageMultiplier(WeaponAttackType /*attType*/) const
+{
+    return m_damageMultiplier * GetBaseAttackTimeSeconds();
 }
 
 void Creature::UpdateDamagePhysical(WeaponAttackType attType)
@@ -892,13 +903,15 @@ void Creature::UpdateDamagePhysical(WeaponAttackType attType)
             break;
     }
 
-    float base_value  = GetModifierValue(unitMod, BASE_VALUE) + (GetTotalAttackPowerValue(attType) / 14.0f);
+    float damageMultiplier = GetPhysicalDamageMultiplier(attType);
+
+    float base_value  = GetModifierValue(unitMod, BASE_VALUE) + (GetTotalAttackPowerValue(attType) / 14.0f) * damageMultiplier;
     float base_pct    = GetModifierValue(unitMod, BASE_PCT);
     float total_value = GetModifierValue(unitMod, TOTAL_VALUE);
     float total_pct   = GetModifierValue(unitMod, TOTAL_PCT);
 
-    float weapon_mindamage = GetBaseWeaponDamage(attType, MINDAMAGE) * m_damageMultiplier;
-    float weapon_maxdamage = GetBaseWeaponDamage(attType, MAXDAMAGE) * m_damageMultiplier;
+    float weapon_mindamage = GetBaseWeaponDamage(attType, MINDAMAGE) * damageMultiplier;
+    float weapon_maxdamage = GetBaseWeaponDamage(attType, MAXDAMAGE) * damageMultiplier;
 
     float mindamage = ((base_value + weapon_mindamage) * base_pct + total_value) * total_pct;
     float maxdamage = ((base_value + weapon_maxdamage) * base_pct + total_value) * total_pct;
@@ -1078,6 +1091,15 @@ void Pet::UpdateAttackPowerAndDamage(bool ranged)
     // automatically update weapon damage after attack power modification
     UpdateDamagePhysical(BASE_ATTACK);
     UpdateDamagePhysical(OFF_ATTACK);
+}
+
+float Pet::GetPhysicalDamageMultiplier(WeaponAttackType attType) const
+{
+    // hunter pets do not use class level stats, attack time is already part of their weapon damage
+    if (getPetType() == HUNTER_PET)
+        return 1.f;
+
+    return Creature::GetPhysicalDamageMultiplier(attType);
 }
 
 float Pet::GetConditionalTotalPhysicalDamageModifier(WeaponAttackType attType) const

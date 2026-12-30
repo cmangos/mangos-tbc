@@ -230,6 +230,7 @@ class Pet : public Creature
         void UpdateMaxHealth() override;
         void UpdateMaxPower(Powers power) override;
         void UpdateAttackPowerAndDamage(bool ranged = false) override;
+        float GetPhysicalDamageMultiplier(WeaponAttackType attType) const override;
         float GetConditionalTotalPhysicalDamageModifier(WeaponAttackType type) const override;
 
         bool   CanTakeMoreActiveSpells(uint32 spellid) const;

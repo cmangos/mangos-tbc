@@ -62,16 +62,23 @@ struct boss_high_botanist_freywinnAI : public CombatAI
         m_isRegularMode(creature->GetMap()->IsRegularDifficulty())
     {
         AddOnKillText(SAY_KILL_1, SAY_KILL_2);
+        m_creature->GetCombatManager().SetLeashingCheck([](Unit* unit, float /*x*/, float /*y*/, float /*z*/)
+        {
+            // Tranquility is channeled and blocks the normal evade, so leave combat once nobody is left to fight
+            return unit->HasAura(SPELL_TREE_FORM) && unit->getThreatManager().isThreatListEmpty();
+        });
     }
 
     uint8 m_uiFrayerAddsCount;
     bool m_isRegularMode;
+    GuidVector m_spawns;
 
     void Reset() override
     {
         CombatAI::Reset();
         m_creature->SetSpellList(m_creature->GetCreatureInfo()->SpellList);
         m_uiFrayerAddsCount = 0;
+        DespawnGuids(m_spawns);
     }
 
     void Aggro(Unit* /*who*/) override
@@ -82,6 +89,7 @@ struct boss_high_botanist_freywinnAI : public CombatAI
     void JustSummoned(Creature* summoned) override
     {
         summoned->SetInCombatWithZone();
+        m_spawns.push_back(summoned->GetObjectGuid());
 
         if (summoned->GetEntry() == NPC_FRAYER_PROTECTOR)
         {

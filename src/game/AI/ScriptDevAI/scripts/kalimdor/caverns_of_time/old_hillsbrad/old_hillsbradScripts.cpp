@@ -236,7 +236,6 @@ struct npc_thrall_old_hillsbradAI : public npc_escortAI
                 break;
             // Last Waypoint
             case 87:
-                m_instance->SetData(TYPE_THRALL_EVENT, DONE);
                 End();
                 break;
         }

@@ -70,6 +70,7 @@ void MotionMaster::Initialize()
 
     // clear ALL movement generators (including default)
     Clear(false, true);
+    DiscardStashedWaypoints();
 
     // set new default movement generator
     if (m_owner->IsCreature() && !m_owner->hasUnitState(UNIT_STAT_POSSESSED))
@@ -110,6 +111,8 @@ MotionMaster::~MotionMaster()
         if (!isStatic(m))
             delete m;
     }
+
+    delete m_stashedWaypoints;
 }
 
 void MotionMaster::UpdateMotion(uint32 diff)
@@ -200,6 +203,119 @@ void MotionMaster::DelayedClean(bool reset, bool all)
         if (!isStatic(curr))
             m_expList->push_back(curr);
     }
+}
+
+void MotionMaster::ClearAndStashWaypoints()
+{
+    // a stashed waypoint movement and its pause point are kept, e.g. for a second dynamic move before the unpause
+    if (m_owner->IsCreature() && !m_stashedWaypoints)
+    {
+        for (auto rItr = Impl::c.rbegin(); rItr != Impl::c.rend(); ++rItr)
+        {
+            MovementGenerator* gen = *rItr;
+            if (gen->GetMovementGeneratorType() != WAYPOINT_MOTION_TYPE)
+                continue;
+
+            // only the top one is still active, the others were interrupted when they lost the top position
+            if (gen == top())
+                gen->Interrupt(*m_owner);
+            // not deleted, path and current node are kept, Initialize() reverts it when the waypoints are resumed
+            gen->Finalize(*m_owner);
+
+            m_stashedWaypoints = static_cast<WaypointMovementGenerator<Creature>*>(gen);
+            m_stashedWaypoints->SetPausePoint(m_owner->GetPosition());
+            Impl::c.erase(std::next(rItr).base());
+            break;
+        }
+    }
+
+    Clear(false, true);
+}
+
+bool MotionMaster::ResumeStashedWaypoints()
+{
+    if (!m_stashedWaypoints)
+        return false;
+
+    // nothing to resume for a dead creature or if a new waypoint movement was started meanwhile
+    bool hasWaypoints = false;
+    for (MovementGenerator* gen : Impl::c)
+    {
+        if (gen->GetMovementGeneratorType() == WAYPOINT_MOTION_TYPE)
+        {
+            hasWaypoints = true;
+            break;
+        }
+    }
+
+    if (hasWaypoints || !m_owner->IsAlive())
+    {
+        DiscardStashedWaypoints();
+        return false;
+    }
+
+    WaypointMovementGenerator<Creature>* waypoints = m_stashedWaypoints;
+    m_stashedWaypoints = nullptr;
+
+    // the waypoints replace the main movement, usually the point movement of the dynamic move
+    if (!empty())
+    {
+        MovementGenerator* mainGen = Impl::c.front();
+        bool isTop = size() == 1;
+        Impl::c.pop_front();
+
+        // below another movement it was interrupted already, a Finalize would disturb the active movement
+        if (isTop)
+        {
+            // a point movement is not finalized, it would inform its arrival and start its relay script again
+            if (mainGen->GetMovementGeneratorType() == POINT_MOTION_TYPE)
+                mainGen->Interrupt(*m_owner);
+            else
+                mainGen->Finalize(*m_owner);
+        }
+
+        if (!isStatic(mainGen))
+        {
+            if (m_cleanFlag & MMCF_UPDATE)
+            {
+                if (!m_expList)
+                    m_expList = new ExpireList();
+                m_expList->push_back(mainGen);
+            }
+            else
+                delete mainGen;
+        }
+    }
+
+    bool isActive = empty();
+    Creature& creature = static_cast<Creature&>(*m_owner);
+    if (isActive)
+        waypoints->Initialize(creature);
+    else
+    {
+        // another movement is active (e.g. combat): no roaming state yet, Reset() starts the waypoints when they become top
+        // the map registration is the same as for waypoints which were interrupted by another movement
+        creature.GetMap()->AddWaypointingNpc(&creature);
+    }
+    Impl::c.push_front(waypoints);
+    // the remaining wait time of the interrupted node is not continued
+    waypoints->AddToWaypointPauseTime(0, true);
+
+    if (!isActive)
+        return true;
+
+    Position const& pausePoint = waypoints->GetPausePoint();
+    if (creature.GetDistance(pausePoint.x, pausePoint.y, pausePoint.z, DIST_CALC_NONE) > 1.0f) // squared distance
+        MovePoint(EVENT_WAYPOINT_PAUSE_RETURN, pausePoint);
+
+    return true;
+}
+
+void MotionMaster::DiscardStashedWaypoints()
+{
+    // already finalized when it was stashed
+    delete m_stashedWaypoints;
+    m_stashedWaypoints = nullptr;
 }
 
 void MotionMaster::DirectExpire(bool reset)
@@ -477,6 +593,8 @@ void MotionMaster::MoveWaypoint(uint32 pathId /*= 0*/, uint32 source /*= 0*/, ui
 
         Creature* creature = (Creature*)m_owner;
         m_currentPathId = pathId;
+        // the new path replaces waypoints stashed by a main dynamic move
+        DiscardStashedWaypoints();
 
         DEBUG_FILTER_LOG(LOG_FILTER_AI_AND_MOVEGENSS, "%s start MoveWaypoint()", m_owner->GetGuidStr().c_str());
         WaypointMovementGenerator<Creature>* newWPMMgen = new WaypointMovementGenerator<Creature>(*creature);
@@ -503,6 +621,8 @@ void MotionMaster::MoveLinearWP(uint32 pathId /*= 0*/, uint32 source /*= 0*/, ui
 
         Creature* creature = (Creature*)m_owner;
         m_currentPathId = pathId;
+        // the new path replaces waypoints stashed by a main dynamic move
+        DiscardStashedWaypoints();
 
         DEBUG_FILTER_LOG(LOG_FILTER_AI_AND_MOVEGENSS, "%s start MoveWaypoint()", m_owner->GetGuidStr().c_str());
         LinearWPMovementGenerator<Creature>* newWPMMgen = new LinearWPMovementGenerator<Creature>(*creature);
@@ -667,6 +787,10 @@ void MotionMaster::UnpauseWaypoints()
         return;
 
     static_cast<Creature*>(m_owner)->clearUnitState(UNIT_STAT_WAYPOINT_PAUSED);
+    // waypoints stashed by a main dynamic move: return to the pause point and continue them
+    if (ResumeStashedWaypoints())
+        return;
+
     if (GetCurrentMovementGeneratorType() == WAYPOINT_MOTION_TYPE)
     {
         auto gen = (WaypointMovementGenerator<Creature>*)top();

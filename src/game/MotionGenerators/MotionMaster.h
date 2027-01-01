@@ -30,7 +30,11 @@
 
 class MovementGenerator;
 class Unit;
+class Creature;
 struct Position;
+
+template<class T>
+class WaypointMovementGenerator;
 
 namespace G3D
 {
@@ -102,7 +106,7 @@ class MotionMaster : private std::stack<MovementGenerator*>
 
 
     public:
-        explicit MotionMaster(Unit* unit) : m_owner(unit), m_expList(nullptr), m_cleanFlag(MMCF_NONE), m_defaultPathId(0), m_currentPathId(0) {}
+        explicit MotionMaster(Unit* unit) : m_owner(unit), m_expList(nullptr), m_cleanFlag(MMCF_NONE), m_defaultPathId(0), m_currentPathId(0), m_stashedWaypoints(nullptr) {}
         ~MotionMaster();
 
         void Initialize();
@@ -111,6 +115,7 @@ class MotionMaster : private std::stack<MovementGenerator*>
 
         using Impl::top;
         using Impl::empty;
+        using Impl::size;
 
 
         typedef Impl::container_type::const_iterator const_iterator;
@@ -132,6 +137,8 @@ class MotionMaster : private std::stack<MovementGenerator*>
             else
                 DirectExpire(reset);
         }
+        // Clear(false, true), but a waypoint movement is kept aside and resumed by UnpauseWaypoints()
+        void ClearAndStashWaypoints();
 
         void MoveIdle();
         void MoveRandomAroundPoint(float x, float y, float z, float radius, float verticalZ = 0.0f, uint32 timer = 0, bool walk = true);
@@ -190,11 +197,17 @@ class MotionMaster : private std::stack<MovementGenerator*>
         void DirectExpire(bool reset);
         void DelayedExpire(bool reset);
 
+        bool ResumeStashedWaypoints();
+        void DiscardStashedWaypoints();
+
         Unit*       m_owner;
         ExpireList* m_expList;
         uint8       m_cleanFlag;
 
         uint32      m_defaultPathId;
         uint32      m_currentPathId;
+
+        // owned, taken out of the stack by ClearAndStashWaypoints() and already finalized
+        WaypointMovementGenerator<Creature>* m_stashedWaypoints;
 };
 #endif

@@ -106,6 +106,8 @@ enum ScriptCommand                                          // resSource, resTar
     //      orientation != 0: Obtain a random point around resTarget in direction of orientation
     // data_flags & SCRIPT_FLAG_COMMAND_ADDITIONAL Obtain a random point around resTarget in direction of resTarget->GetOrientation + orientation
     // for resTarget == resSource and orientation == 0 this will mean resSource moving forward
+    // dataint3 & 0x1: make it main movegen, it persists through combat evade
+    //      waypoints of resSource are kept, on SCRIPT_COMMAND_PAUSE_WAYPOINTS unpause it returns to where the move started and resumes them
     SCRIPT_COMMAND_SEND_MAIL                = 38,           // resSource WorldObject, can be nullptr, resTarget Player
     // datalong: Send mailTemplateId from resSource (if provided) to player resTarget
     // datalong2: AlternativeSenderEntry. Use as sender-Entry

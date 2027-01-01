@@ -1378,6 +1378,10 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
         if (cinfo->DamageMultiplier >= 0)
         {
             usedDamageMulti = true;
+            // low level creatures deal 5% less damage per level below 14, applies to melee, ranged and attack power
+            if (level < 14)
+                damageMulti *= 1.f - 0.05f * (14 - level);
+
             // DamageMultiplier * attack time in seconds * (BaseDamage * (1 -/+ DamageVariance / 2) + AP / 14)
             // multiplier, attack time and AP are applied in UpdateDamagePhysical
             mainMinDmg = cCLS->BaseDamage * (1.f - cinfo->DamageVariance / 2);

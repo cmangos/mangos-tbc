@@ -281,10 +281,16 @@ void ChaseMovementGenerator::HandleTargetedMovement(Unit& owner, const uint32& t
                     return;
                 }
                 if (m_reachable == false)
+                {
+                    StopIfBoundToWater(owner);
                     return;
+                }
             }
             if (!IsReachablePositionToTarget(owner, owner.GetPositionX(), owner.GetPositionY(), owner.GetPositionZ(), *this->i_target.getTarget()))
+            {
                 m_reachable = false;
+                StopIfBoundToWater(owner);
+            }
             return;
         }
         else if (!targetMoved) // we do not need new position and we are reachable
@@ -472,6 +478,17 @@ void ChaseMovementGenerator::FanOut(Unit& owner)
         }
         // both failed - do nothing
     }
+}
+
+void ChaseMovementGenerator::StopIfBoundToWater(Unit& owner)
+{
+    // creatures that can't leave the water (threshers, sharks, ...) stop at once when the target becomes unreachable
+    // and wait until it can be reached again, like blizzard does it. the old spline would lead to the last position
+    // the target had in the water
+    if (owner.CanWalk() || owner.IsPlayerControlled() || owner.movespline->Finalized())
+        return;
+
+    owner.InterruptMoving();
 }
 
 bool ChaseMovementGenerator::DispatchSplineToPosition(Unit& owner, float x, float y, float z, bool walk, bool cutPath, bool target, bool checkReachable)

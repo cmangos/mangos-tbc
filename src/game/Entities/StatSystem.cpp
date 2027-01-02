@@ -913,6 +913,13 @@ void Creature::UpdateDamagePhysical(WeaponAttackType attType)
     float weapon_mindamage = GetBaseWeaponDamage(attType, MINDAMAGE) * damageMultiplier;
     float weapon_maxdamage = GetBaseWeaponDamage(attType, MAXDAMAGE) * damageMultiplier;
 
+    // disarm halves the weapon damage, attack power is not reduced
+    if (hasWeapon(attType) && !hasWeaponForAttack(attType))
+    {
+        weapon_mindamage *= 0.5f;
+        weapon_maxdamage *= 0.5f;
+    }
+
     float mindamage = ((base_value + weapon_mindamage) * base_pct + total_value) * total_pct;
     float maxdamage = ((base_value + weapon_maxdamage) * base_pct + total_value) * total_pct;
 
@@ -944,12 +951,9 @@ void Creature::UpdateDamagePhysical(WeaponAttackType attType)
     SetStatFloatValue(fieldmax, maxdamage);
 }
 
-float Creature::GetConditionalTotalPhysicalDamageModifier(WeaponAttackType attType) const
+float Creature::GetConditionalTotalPhysicalDamageModifier(WeaponAttackType /*attType*/) const
 {
-    float result = 1.f;
-    if (hasWeapon(attType) && !hasWeaponForAttack(attType))
-        result *= 0.5f;
-    return result;
+    return 1.f;
 }
 
 void Creature::UpdateMaxHealth()

@@ -1389,7 +1389,8 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
 
             // DamageMultiplier * attack time in seconds * (BaseDamage * (1 -/+ DamageVariance / 2) + AP / 14)
             // multiplier, attack time and AP are applied in UpdateDamagePhysical
-            mainMinDmg = cCLS->BaseDamage * (1.f - cinfo->DamageVariance / 2);
+            // the base minimum damage is at least 0.5, only matters at level 1
+            mainMinDmg = std::max(0.5f, cCLS->BaseDamage * (1.f - cinfo->DamageVariance / 2));
             mainMaxDmg = cCLS->BaseDamage * (1.f + cinfo->DamageVariance / 2);
             offMinDmg = mainMinDmg; // Unitmod handles 50%
             offMaxDmg = mainMaxDmg;

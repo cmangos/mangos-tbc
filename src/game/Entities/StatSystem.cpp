@@ -876,9 +876,9 @@ float Creature::GetBaseAttackTimeSeconds() const
     return (attackTime ? attackTime : BASE_ATTACK_TIME) / 1000.f;
 }
 
-float Creature::GetPhysicalDamageMultiplier(WeaponAttackType /*attType*/) const
+float Creature::GetPhysicalDamageMultiplier(WeaponAttackType attType) const
 {
-    return m_damageMultiplier * GetBaseAttackTimeSeconds();
+    return (attType == RANGED_ATTACK ? m_rangedDamageMultiplier : m_damageMultiplier) * GetBaseAttackTimeSeconds();
 }
 
 void Creature::UpdateDamagePhysical(WeaponAttackType attType)

@@ -1063,6 +1063,7 @@ class Creature : public Unit
         float m_healthMultiplier;
         bool m_fixedMaxHealth;
         float m_damageMultiplier;
+        float m_rangedDamageMultiplier;
         // melee attack time from creature_template in seconds, not changed by haste, also used for ranged damage
         float GetBaseAttackTimeSeconds() const;
         // damage multiplier and attack time, applies to weapon damage and attack power alike

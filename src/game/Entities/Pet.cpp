@@ -1368,6 +1368,7 @@ void Pet::InitStatsForLevel(uint32 petlevel)
                 {
                     // same formula as in Creature::SelectLevel, AP comes from strength in UpdateAttackPowerAndDamage
                     m_damageMultiplier = cInfo->DamageMultiplier * _GetDamageMod(cInfo->Rank);
+                    m_rangedDamageMultiplier = _GetDamageMod(cInfo->Rank);
 
                     SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, cCLS->BaseDamage * (1.f - cInfo->DamageVariance / 2));
                     SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, cCLS->BaseDamage * (1.f + cInfo->DamageVariance / 2));

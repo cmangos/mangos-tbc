@@ -146,7 +146,7 @@ Creature::Creature(CreatureSubtype subtype) : Unit(),
     m_isInvisible(false), m_ignoreMMAP(false), m_forceAttackingCapability(false),
     m_settings(this),
     m_countSpawns(false),
-    m_creatureGroup(nullptr), m_imposedCooldown(false),  m_delayedPetSpells(false), m_healthMultiplier(1.f), m_fixedMaxHealth(false), m_damageMultiplier(1.f), m_baseAP(0), m_baseRAP(0),
+    m_creatureGroup(nullptr), m_imposedCooldown(false),  m_delayedPetSpells(false), m_healthMultiplier(1.f), m_fixedMaxHealth(false), m_damageMultiplier(1.f), m_rangedDamageMultiplier(1.f), m_baseAP(0), m_baseRAP(0),
     m_creatureInfo(nullptr), m_mountInfo(nullptr)
 {
     m_valuesCount = UNIT_END;
@@ -1352,6 +1352,7 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
 
     float damageMod = _GetDamageMod(rank);
     float damageMulti = cinfo->DamageMultiplier * damageMod;
+    float rangedDamageMulti = damageMod; // DamageMultiplier only applies to melee damage
     bool usedDamageMulti = false;
 
     if (CreatureClassLvlStats const* cCLS = sObjectMgr.GetCreatureClassLvlStats(level, cinfo->UnitClass, cinfo->Expansion))
@@ -1380,7 +1381,11 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
             usedDamageMulti = true;
             // low level creatures deal 5% less damage per level below 14, applies to melee, ranged and attack power
             if (level < 14)
-                damageMulti *= 1.f - 0.05f * (14 - level);
+            {
+                float lowLevelMod = 1.f - 0.05f * (14 - level);
+                damageMulti *= lowLevelMod;
+                rangedDamageMulti *= lowLevelMod;
+            }
 
             // DamageMultiplier * attack time in seconds * (BaseDamage * (1 -/+ DamageVariance / 2) + AP / 14)
             // multiplier, attack time and AP are applied in UpdateDamagePhysical
@@ -1530,6 +1535,7 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
     // multipliers
     m_healthMultiplier = healthMultiplier;
     m_damageMultiplier = damageMulti;
+    m_rangedDamageMultiplier = rangedDamageMulti;
     SetModifierValue(UnitMods(UNIT_MOD_MANA + (int)GetPowerType()), TOTAL_PCT, powerMultiplier);
 
     m_fixedMaxHealth = false;                               // max health is always calculated here

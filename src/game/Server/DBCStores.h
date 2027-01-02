@@ -68,6 +68,10 @@ uint32 const* /*[3]*/ GetTalentTabPages(uint32 cls);
 bool IsPointInAreaTriggerZone(AreaTriggerEntry const* atEntry, uint32 mapid, float x, float y, float z, float delta = 0.0f);
 
 uint32 GetCreatureModelRace(uint32 model_id);
+// size a creature family has at the given level, 0 if the family has no size data
+float GetCreatureFamilyScale(uint32 familyId, uint32 level);
+// size the client gives to a creature with this model at scale 1, familyId 0 = model only
+float GetCreatureModelScale(uint32 displayId, uint32 familyId = 0, uint32 level = 0);
 
 uint32 GetDefaultMapLight(uint32 mapId);
 

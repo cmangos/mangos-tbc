@@ -1320,7 +1320,7 @@ void Pet::InitStatsForLevel(uint32 petlevel)
 
                 health = pInfo->health;
                 mana = 0;
-                armor = pInfo->armor;
+                armor = std::max(0.f, float(pInfo->armor) - pInfo->stats[STAT_AGILITY]); // agility is added in UpdateArmor
 
                 // First we divide attack time by standard attack time, and then multipy by level and damage mod.
                 uint32 mDmg = (GetAttackTime(BASE_ATTACK) * petlevel) / 2000;
@@ -1361,18 +1361,17 @@ void Pet::InitStatsForLevel(uint32 petlevel)
 
                 health = pInfo->health;
                 mana = pInfo->mana;
-                armor = pInfo->armor;
+                armor = std::max(0.f, float(pInfo->armor) - pInfo->stats[STAT_AGILITY]); // agility is added in UpdateArmor
 
                 // Info found in ClassLevelStats
                 if (CreatureClassLvlStats const* cCLS = sObjectMgr.GetCreatureClassLvlStats(petlevel, cInfo->UnitClass, cInfo->Expansion))
                 {
-                    float minDmg = (cCLS->BaseDamage * cInfo->DamageVariance + (cCLS->BaseMeleeAttackPower / 14) * (cInfo->MeleeBaseAttackTime / 1000.f)) * cInfo->DamageMultiplier;
+                    // same formula as in Creature::SelectLevel, AP comes from strength in UpdateAttackPowerAndDamage
+                    m_damageMultiplier = cInfo->DamageMultiplier * _GetDamageMod(cInfo->Rank);
+                    m_rangedDamageMultiplier = _GetDamageMod(cInfo->Rank);
 
-                    // Apply custom damage setting (from config)
-                    minDmg *= _GetDamageMod(cInfo->Rank);
-
-                    SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(minDmg));
-                    SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, float(minDmg * 1.5));
+                    SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, cCLS->BaseDamage * (1.f - cInfo->DamageVariance / 2));
+                    SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, cCLS->BaseDamage * (1.f + cInfo->DamageVariance / 2));
                 }
                 else
                 {
@@ -1381,6 +1380,7 @@ void Pet::InitStatsForLevel(uint32 petlevel)
                     float dMinLevel = cInfo->MinMeleeDmg / cInfo->MinLevel;
                     float dMaxLevel = cInfo->MaxMeleeDmg / cInfo->MaxLevel;
                     float mDmg = (dMaxLevel - ((dMaxLevel - dMinLevel) / 2)) * petlevel;
+                    mDmg /= GetBaseAttackTimeSeconds(); // attack time is applied in UpdateDamagePhysical
 
                     // Set damage
                     SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(mDmg - mDmg / 4));

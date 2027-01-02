@@ -146,7 +146,7 @@ Creature::Creature(CreatureSubtype subtype) : Unit(),
     m_isInvisible(false), m_ignoreMMAP(false), m_forceAttackingCapability(false),
     m_settings(this),
     m_countSpawns(false),
-    m_creatureGroup(nullptr), m_imposedCooldown(false),  m_delayedPetSpells(false), m_healthMultiplier(1.f), m_fixedMaxHealth(false), m_damageMultiplier(1.f), m_baseAP(0), m_baseRAP(0),
+    m_creatureGroup(nullptr), m_imposedCooldown(false),  m_delayedPetSpells(false), m_healthMultiplier(1.f), m_fixedMaxHealth(false), m_damageMultiplier(1.f), m_rangedDamageMultiplier(1.f), m_baseAP(0), m_baseRAP(0),
     m_creatureInfo(nullptr), m_mountInfo(nullptr)
 {
     m_valuesCount = UNIT_END;
@@ -1352,7 +1352,7 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
 
     float damageMod = _GetDamageMod(rank);
     float damageMulti = cinfo->DamageMultiplier * damageMod;
-    float damageMultiOLD = cinfo->DamageMultiplierOLD * damageMod;
+    float rangedDamageMulti = damageMod; // DamageMultiplier only applies to melee damage
     bool usedDamageMulti = false;
 
     if (CreatureClassLvlStats const* cCLS = sObjectMgr.GetCreatureClassLvlStats(level, cinfo->UnitClass, cinfo->Expansion))
@@ -1379,23 +1379,25 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
         if (cinfo->DamageMultiplier >= 0)
         {
             usedDamageMulti = true;
-            mainMinDmg = ((cCLS->BaseDamage - cCLS->BaseDamage * (cinfo->DamageVariance / 2)));
-            auto modifiedMainMinDmg = (mainMinDmg + (cCLS->BaseMeleeAttackPower / 14.0f)) * damageMulti;
-            mainMaxDmg = (cCLS->BaseDamage + cCLS->BaseDamage * (cinfo->DamageVariance / 2));
-            auto modifiedMainMaxDmg = (mainMaxDmg + (cCLS->BaseMeleeAttackPower / 14.0f)) * damageMulti;
+            // low level creatures deal 5% less damage per level below 14, applies to melee, ranged and attack power
+            if (level < 14)
+            {
+                float lowLevelMod = 1.f - 0.05f * (14 - level);
+                damageMulti *= lowLevelMod;
+                rangedDamageMulti *= lowLevelMod;
+            }
+
+            // DamageMultiplier * attack time in seconds * (BaseDamage * (1 -/+ DamageVariance / 2) + AP / 14)
+            // multiplier, attack time and AP are applied in UpdateDamagePhysical
+            // the base minimum damage is at least 0.5, only matters at level 1
+            mainMinDmg = std::max(0.5f, cCLS->BaseDamage * (1.f - cinfo->DamageVariance / 2));
+            mainMaxDmg = cCLS->BaseDamage * (1.f + cinfo->DamageVariance / 2);
             offMinDmg = mainMinDmg; // Unitmod handles 50%
             offMaxDmg = mainMaxDmg;
-            minRangedDmg = (cCLS->BaseDamage - cCLS->BaseDamage * (cinfo->DamageVariance / 2));
-            auto modifiedMinRangedDmg = ( + (cCLS->BaseRangedAttackPower / 14.0f)) * damageMulti;
-            maxRangedDmg = (cCLS->BaseDamage + cCLS->BaseDamage * (cinfo->DamageVariance / 2));
-            auto modifiedMaxRangedDmg = ( + (cCLS->BaseRangedAttackPower / 14.0f)) * damageMulti;
+            minRangedDmg = mainMinDmg;
+            maxRangedDmg = mainMaxDmg;
 
-            auto oldMainMinDmg = ((cCLS->BaseDamageOLD * cinfo->DamageVarianceOLD) + (cCLS->BaseMeleeAttackPower / 14.0f)) * (cinfo->MeleeBaseAttackTime / 1000.0f) * damageMultiOLD;
-            auto oldMainMaxDmg = ((cCLS->BaseDamageOLD * cinfo->DamageVarianceOLD * 1.5f) + (cCLS->BaseMeleeAttackPower / 14.0f)) * (cinfo->MeleeBaseAttackTime / 1000.0f) * damageMultiOLD;
-
-            // printf("CLS DIFF OLD %f NEW %f\n", (oldMainMinDmg + oldMainMaxDmg) / 2, (mainMinDmg + mainMaxDmg) / 2);
-
-            // attack power (not sure about the next line)
+            // attack power
             meleeAttackPwr = cCLS->BaseMeleeAttackPower;
             rangedAttackPwr = cCLS->BaseRangedAttackPower;
         }
@@ -1443,12 +1445,15 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
             // damage
             if (!usedDamageMulti)
             {
-                mainMinDmg = cinfo->MinMeleeDmg * damageMulti;
-                mainMaxDmg = cinfo->MaxMeleeDmg * damageMulti;
-                offMinDmg = cinfo->MinMeleeDmg * damageMulti;
-                offMaxDmg = cinfo->MaxMeleeDmg * damageMulti;
-                minRangedDmg = cinfo->MinRangedDmg * damageMulti;
-                maxRangedDmg = cinfo->MaxRangedDmg * damageMulti;
+                // db fields hold damage per swing, UpdateDamagePhysical expects damage per second
+                float attackTime = GetBaseAttackTimeSeconds();
+                damageMulti = damageMod;
+                mainMinDmg = cinfo->MinMeleeDmg / attackTime;
+                mainMaxDmg = cinfo->MaxMeleeDmg / attackTime;
+                offMinDmg = mainMinDmg;
+                offMaxDmg = mainMaxDmg;
+                minRangedDmg = cinfo->MinRangedDmg / attackTime;
+                maxRangedDmg = cinfo->MaxRangedDmg / attackTime;
 
                 // attack power
                 meleeAttackPwr = cinfo->MeleeAttackPower;
@@ -1531,6 +1536,7 @@ void Creature::SelectLevel(uint32 forcedLevel /*= USE_DEFAULT_DATABASE_LEVEL*/)
     // multipliers
     m_healthMultiplier = healthMultiplier;
     m_damageMultiplier = damageMulti;
+    m_rangedDamageMultiplier = rangedDamageMulti;
     SetModifierValue(UnitMods(UNIT_MOD_MANA + (int)GetPowerType()), TOTAL_PCT, powerMultiplier);
 
     m_fixedMaxHealth = false;                               // max health is always calculated here
